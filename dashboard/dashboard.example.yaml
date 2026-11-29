@@ -9,6 +9,7 @@ views:
     battery_soc: sensor.demo_storage_soc
     # Optional: eigene PM2.5-Entität, auf Kartenebene
     pm25: sensor.demo_pm25
+    # Reihenfolge der Anzeige: Innenräume nach Wunsch, Außen zuletzt.
     rooms:
     - - Raum 1
       - sensor.demo_room_1_temperature
@@ -38,7 +39,11 @@ views:
       - sensor.demo_room_7_temperature
       - sensor.demo_room_7_humidity
       - sensor.demo_room_7_co2
-    # Optional: zusätzliche Temperatur direkt vor dem Außensensor
+    - - Raum 8
+      - sensor.demo_room_9_temperature
+      - sensor.demo_room_9_humidity
+      - sensor.demo_room_9_co2
+    # Optional: weitere Temperaturzeile
     - - Zusatz
       - sensor.demo_extra_temperature
       - null
@@ -48,8 +53,6 @@ views:
       - sensor.demo_room_8_humidity
       - null
       - sensor.demo_room_8_rain
-    allow_night_action: false
-    night_script: script.demo_good_night
     calendars:
     - calendar.demo_1
     - calendar.demo_2

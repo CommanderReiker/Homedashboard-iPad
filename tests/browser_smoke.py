@@ -23,18 +23,25 @@ try:
         radar_config = page.evaluate('window.dashboard._radar.config')
         assert radar_config == {'type':'custom:weather-radar-card', 'height':'100%', 'data_source':'DWD', 'past_minutes':60, 'forecast_minutes':60, 'forecast_refresh_minutes':15, 'zoom_level':8}
         assert root.locator('#price').inner_text().find('heute + morgen') >= 0
-        assert root.locator('#climate .room').count() == 10
+        assert root.locator('#climate .room').count() == 11
         assert root.locator('#climate h2').count() == 0
-        assert root.locator('#climate .room').nth(7).locator('strong').inner_text() == 'Zusatz'
-        assert root.locator('#climate .room').nth(7).locator('b').inner_text() == '21,4°'
-        assert root.locator('#climate .room').nth(7).locator('small').first.inner_text() == '↑22.5° ↓20.1°'
-        assert root.locator('#climate .room').nth(7).locator('.cyan').inner_text() == '—'
+        assert root.locator('#climate .room strong').all_inner_texts() == [
+            *(f'Raum {i}' for i in range(1, 9)), 'Zusatz', 'PM2.5', 'Außen'
+        ]
+        added_room = root.locator('#climate .room').nth(7)
+        assert added_room.locator('b').inner_text() == '21,4°'
+        assert added_room.locator('.co2').inner_text().replace('\n', '') == '● 840ppm'
+        assert page.evaluate('window.historyCalls[0].path.includes("sensor.demo_room_9_temperature")')
+        assert root.locator('#climate .room').nth(8).locator('strong').inner_text() == 'Zusatz'
+        assert root.locator('#climate .room').nth(8).locator('b').inner_text() == '21,4°'
+        assert root.locator('#climate .room').nth(8).locator('small').first.inner_text() == '↑22.5° ↓20.1°'
+        assert root.locator('#climate .room').nth(8).locator('.cyan').inner_text() == '—'
         assert 'Strom, BKW & Batterie' in root.locator('#pv h2').inner_text()
         assert '73%' in root.locator('#pv .battery').inner_text()
         assert '8,42' in root.locator('#pv .consumption').inner_text()
         assert '2,34' in root.locator('#pv .cost').inner_text()
         assert '€' in root.locator('#pv .cost').inner_text()
-        assert root.locator('#climate .room').nth(8).get_attribute('class') == 'room pm25'
+        assert root.locator('#climate .room').nth(9).get_attribute('class') == 'room pm25'
         assert root.locator('#climate .room').last.locator('strong').inner_text() == 'Außen'
         assert root.locator('.pm25-current').inner_text() == '6,4'
         assert root.locator('.pm25-range b').all_inner_texts() == ['2,1','14,8']
@@ -49,10 +56,7 @@ try:
                 for element in root.locator(selector).all():
                     box = element.bounding_box()
                     assert box['y'] >= boundary['y'] and box['y'] + box['height'] <= boundary['y'] + boundary['height'] - 8, (width, height, selector, box, boundary)
-            assert abs(root.locator('#night').bounding_box()['height']-64) <= 1
             assert root.locator('#climate').bounding_box()['height'] > root.locator('#climate').bounding_box()['width']
-            for el in root.locator('#night>*').all():
-                assert el.evaluate('(e)=>e.scrollWidth<=e.clientWidth+1 && e.scrollHeight<=e.clientHeight+1')
             energy_box = root.locator('#pv').bounding_box()
             calendar_box = root.locator('#calendar').bounding_box()
             price_box = root.locator('#price').bounding_box()
@@ -75,12 +79,11 @@ try:
         # The left-column wrapper returns to the existing narrow layout.
         for width in [760,600]:
             page.set_viewport_size({'width':width,'height':1024})
-            assert root.locator('#climate .room').count() == 10
+            assert root.locator('#climate .room').count() == 11
             assert root.locator('.left-column').evaluate('(e)=>getComputedStyle(e).display') == 'contents'
             for el in root.locator('#climate .room').all():
                 b=el.bounding_box()
                 assert b['x']>=0 and b['x']+b['width']<=width
-            assert abs(root.locator('#night').bounding_box()['height']-64)<=1
             assert root.locator('#calendar .event').count()==4
             calendar_box=root.locator('#calendar').bounding_box()
             for el in root.locator('#calendar>*').all():
@@ -154,7 +157,7 @@ try:
         dialog.locator('.price-close').click()
         page.evaluate('window.dashboard._data.prices=window.savedPrices;window.dashboard._data.prices[96].price=window.originalPrice;window.dashboard._render()')
         assert root.locator('#calendar .event').count() == 4
-        assert root.locator('#night button').count() == 0
+        assert root.locator('#night').count() == 0
         assert root.locator('#radar .radar-cover').evaluate('(e)=>getComputedStyle(e).pointerEvents') == 'none'
         assert root.locator('#climate').inner_text().find('22.5') >= 0
         # Columns fit at iPad's logical resolution; all tiles stay inside viewport.
@@ -219,21 +222,9 @@ try:
         assert root.locator('.pm25-range b').all_inner_texts() == ['—','—']
         assert 'Historie nicht abrufbar' in root.locator('#climate').inner_text()
         page.evaluate('window.failExtrema=false;window.mockHass.states["sensor.demo_pm25"].state="6.4"')
-        # The sole optional command targets exactly the approved HA script.
-        page.evaluate('window.dashboard.setConfig({...window.demoConfig,allow_night_action:true}); window.dashboard.hass=window.mockHass')
-        root.locator('#night button').click()
-        page.wait_for_function('window.calls.some(c=>c.service === "turn_on")')
-        call = page.evaluate('window.calls.find(c=>c.service === "turn_on")')
-        assert call == {'domain':'script','service':'turn_on','data':{'entity_id':'script.demo_good_night'}}
-        for width,height in [(1024,768),(960,700),(1280,800)]:
-            page.set_viewport_size({'width':width,'height':height})
-            night_box=root.locator('#night').bounding_box()
-            assert abs(night_box['height']-64)<=1
-            assert root.locator('#night button').bounding_box()['height']>=44
-            for el in root.locator('#night>*').all():
-                b=el.bounding_box()
-                assert b['x']>=night_box['x'] and b['x']+b['width']<=night_box['x']+night_box['width']
-                assert b['y']>=night_box['y'] and b['y']+b['height']<=night_box['y']+night_box['height']
+        # Older YAML with the night action enabled still renders without the tile.
+        page.evaluate('window.dashboard.setConfig({...window.demoConfig,allow_night_action:true,night_script:"script.demo_good_night"}); window.dashboard.hass=window.mockHass')
+        assert root.locator('#night').count() == 0
         page.set_viewport_size({'width':1024,'height':768})
         page.evaluate('window.dashboard._config.battery_soc="sensor.custom_soc"; window.mockHass.states["sensor.custom_soc"]={state:"0"}; window.dashboard._render()')
         assert '0%' in root.locator('#pv .battery').inner_text()
@@ -244,15 +235,15 @@ try:
         page.wait_for_function('window.dashboard._radar?.config?.forecast_minutes === 0')
         assert page.evaluate('window.dashboard._radar.config.data_source') == 'DWD'
         assert page.evaluate('window.dashboard._radar.config.zoom_level') == 9
-        # Return to locked display for the documented test screenshot.
-        page.evaluate('window.mockHass.states["sensor.demo_vehicle_soc"].state="59"; window.dashboard.setConfig({...window.demoConfig,allow_night_action:false}); window.dashboard.hass=window.mockHass')
+        # Restore the example configuration for the screenshot.
+        page.evaluate('window.mockHass.states["sensor.demo_vehicle_soc"].state="59"; window.dashboard.setConfig(window.demoConfig); window.dashboard.hass=window.mockHass')
         page.wait_for_function('window.dashboard._data.prices?.length === 192')
         if not os.environ.get('HACS_BUNDLE'):
             page.screenshot(path=os.environ.get('DEMO_SCREENSHOT', str(ROOT/'docs/demo.png')), full_page=True)
         page.evaluate('window.dashboard.setConfig({...window.demoConfig,pm25:null});window.dashboard.hass=window.mockHass')
         page.wait_for_function('!window.dashboard._busy')
         assert root.locator('.pm25').count() == 0
-        assert root.locator('#climate .room').count() == 9
+        assert root.locator('#climate .room').count() == 10
         assert page.evaluate('!window.historyCalls.at(-1).path.includes("sensor.demo_pm25")')
         page.evaluate('window.dashboard.setConfig({pm25:"sensor.demo_pm25"});window.dashboard.hass=window.mockHass')
         page.wait_for_function('!window.dashboard._busy')
@@ -264,11 +255,11 @@ try:
         page.wait_for_function('window.dashboard._busy === false')
         assert page.evaluate('window.calls.length') == before
         assert 'Räume im Dashboard-YAML konfigurieren' in root.locator('#climate').inner_text()
-        assert root.locator('#night button').count() == 0
+        assert root.locator('#night').count() == 0
         assert '—' in root.locator('#pv .consumption').inner_text()
         assert '—' in root.locator('#pv .cost').inner_text()
         assert not errors, errors
         browser.close()
-        print('PASS: interactive price detail (touch, drag, keyboard, negative prices, empty data, today-only), iPad layout, service responses, calendar escaping, today-only fallback, locked display, optional night action')
+        print('PASS: interactive price detail (touch, drag, keyboard, negative prices, empty data, today-only), iPad layout, service responses, calendar escaping, today-only fallback, climate and PM2.5 ordering')
 finally:
     server.shutdown()

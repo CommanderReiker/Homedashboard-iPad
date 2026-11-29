@@ -1,8 +1,13 @@
-# Home Dashboard iPad · V2.4.7
+# Home Dashboard iPad · V2.4.8
 
 Eine konfigurierbare Home-Assistant-Karte für ein übersichtliches Dashboard im Querformat. **Der öffentliche Code enthält keine Zuordnungen zu einer konkreten HA-Installation.** Entitäten werden im eigenen HA-Dashboard-YAML gespeichert und bleiben bei HACS-Updates erhalten.
 
 ![Dashboard mit ausschließlich synthetischen Beispieldaten](docs/demo.png)
+
+## Neu in V2.4.8
+
+- Die Gute-Nacht-Kachel samt Skriptaufruf entfällt. Der freie Platz erweitert die Klimaübersicht auf zehn Temperaturzeilen plus PM2.5.
+- Die Reihenfolge folgt der lokalen `rooms`-Liste. Den Außensensor zuletzt eintragen. PM2.5 erscheint automatisch direkt darüber. [Raumklima konfigurieren](docs/CONFIGURATION.md#räume)
 
 ## Neu in V2.4.7
 
@@ -107,7 +112,6 @@ Weitere Details: [Releasehinweise V2.1.1](docs/releases/v2.1.1.md).
 - Weather Radar Card mit DWD, 60 Minuten Vergangenheit, 60 Minuten Vorhersage und Zoomstufe 8.
 - Stunden- und Tageswetter, Fahrzeugstatus, Strom-Tagesverbrauch und Tageskosten, PV-Leistung, Tagesertrag und Speicher-SOC.
 - Gemeinsame Kalenderliste für heute und morgen, automatischer Seitenwechsel.
-- Optionaler Aufruf eines selbst konfigurierten Gute-Nacht-Skripts; Bedienung standardmäßig gesperrt.
 
 Entwickelt für ein 9,7-Zoll-iPad im Querformat, beispielsweise iPad der 6. Generation. Browserdarstellung mit nachgebildeter HA-Kopf-/Seitenleiste bei 1024 × 768, 960 × 700 und 1280 × 800 geprüft. Kein Nachweis eines Tests auf einem physischen iPad oder mit einer bestimmten HA-Installation.
 
@@ -135,7 +139,7 @@ Keine privaten YAML-Dateien, Tokens, Adressen oder realen Haushaltskonfiguration
 
 ## iPad sperren
 
-Eigenen HA-Benutzer ohne Administratorrechte verwenden. Für eine vollständig berührungsgesperrte Anzeige am iPad den **geführten Zugriff** aktivieren und dort **Berührung deaktivieren**. Ein normaler HA-Benutzer oder ausgeblendete Menüs allein verhindern nicht jede Gerätesteuerung. Bei ausgeschalteter Berührung ist auch ein freigegebener Gute-Nacht-Knopf nicht bedienbar.
+Eigenen HA-Benutzer ohne Administratorrechte verwenden. Für eine vollständig berührungsgesperrte Anzeige am iPad den **geführten Zugriff** aktivieren und dort **Berührung deaktivieren**. Ein normaler HA-Benutzer oder ausgeblendete Menüs allein verhindern nicht jede Gerätesteuerung.
 
 ## Entwicklung und Prüfungen
 
