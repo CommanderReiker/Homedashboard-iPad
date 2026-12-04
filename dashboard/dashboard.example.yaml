@@ -110,3 +110,50 @@ views:
             entity: climate.demo_heating_3
           - name: Raum 4
             entity: climate.demo_heating_4
+
+- title: Batterie
+  path: battery
+  icon: mdi:battery
+  panel: true
+  cards:
+    - type: vertical-stack
+      cards:
+        - type: markdown
+          title: Geschätzte Stromkostenersparnis
+          content: |-
+            {% set entity = 'sensor.demo_battery_savings' %}
+            {% set updated = state_attr(entity, 'updated_at') %}
+            {% if updated is none %}
+            Warte auf die erste Abrechnung aus den Messwerten.
+            {% else %}
+            {% set current_day = (updated | timestamp_custom('%Y-%m-%d')) == now().strftime('%Y-%m-%d') %}
+            {% set on_coverage = state_attr(entity, 'on_coverage') %}
+            | Heute | Gesamt seit {{ state_attr(entity, 'started_at') | timestamp_custom('%d.%m.%Y %H:%M') }} |
+            |--:|--:|
+            | **{{ (('%.2f' | format(state_attr(entity, 'day_eur'))) | replace('.', ',')) ~ ' €' if current_day else '–' }}** | **{{ ('%.2f' | format(states(entity) | float(0))) | replace('.', ',') }} €** |
+
+            Ausgewertete Zeit: {{ (state_attr(entity, 'day_coverage') ~ ' % heute · ') if current_day else '' }}{{ state_attr(entity, 'total_coverage') }} % gesamt{% if on_coverage is not none %} · {{ on_coverage }} % bei eingeschalteter Steckdose{% endif %}. Negative Beträge sind Mehrkosten.
+            {% if as_timestamp(now()) - updated > 60 %}
+
+            Die Abrechnung hat seit {{ updated | timestamp_custom('%d.%m. %H:%M') }} keine neuen Werte erhalten.
+            {% endif %}
+            {% endif %}
+        - type: custom:home-dashboard-battery-chart
+          history_hours: 24
+          price_factor: 100
+          soc_entity: sensor.demo_battery_soc
+          price_entity: sensor.demo_battery_price
+          status_entity: sensor.demo_battery_status
+          prices_entity: sensor.demo_battery_prices
+          assumed_load_entity: sensor.demo_battery_assumed_load
+          assumed_grid_entity: sensor.demo_battery_assumed_grid
+          actual_load_entity: sensor.demo_battery_actual_load
+          profile_entity: sensor.demo_battery_profile
+          base_load_entity: input_number.demo_battery_base_load
+          morning_load_entity: input_number.demo_battery_morning_load
+          evening_load_entity: input_number.demo_battery_evening_load
+          load_buffer_entity: input_number.demo_battery_load_buffer
+          grid_entity: sensor.demo_battery_grid
+          pv_entity: sensor.demo_battery_pv
+          battery_entity: sensor.demo_battery_battery
+          socket_entity: switch.demo_battery_socket

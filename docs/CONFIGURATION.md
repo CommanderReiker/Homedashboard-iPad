@@ -130,6 +130,28 @@ Der Zeitregler unter dem Diagramm lässt sich auch per Tastatur bedienen (Pfeile
 
 Die Auswahl dient nur der Anzeige und löst keine Gerätesteuerung aus. Bei im geführten Zugriff deaktivierter Berührung am iPad kann auch diese Ansicht nicht geöffnet oder bedient werden.
 
+## Batteriereiter
+
+Im Rohkonfigurationseditor des bestehenden Dashboards den Eintrag **Batterie**
+aus dem [YAML-Beispiel](../dashboard/dashboard.example.yaml) als dritten Eintrag
+unter `views:` ergänzen. Beide Karten verwenden die vorhandene
+EcoFlow-V3-Installation. Das Diagramm ist in der Home-Dashboard-Ressource enthalten.
+
+- In der Markdown-Karte die Beispiel-ID in `{% set entity = '…' %}` durch den
+  eigenen EcoFlow-V3-Sensor für die Stromkostenersparnis ersetzen.
+- Im Diagramm die eigenen Sensoren für `soc_entity` (Ladezustand),
+  `price_entity` (aktueller Preis), `status_entity` (Speicherphasen und V3-Plan)
+  und `prices_entity` (bekannte zukünftige Preise) zuordnen. `price_factor: 100`
+  wandelt den aufgezeichneten Preis von €/kWh in ct/kWh um. Liefert der Sensor
+  bereits ct/kWh, gilt `price_factor: 1`.
+- Die übrigen Zuordnungen ergänzen Hauslast, Netzleistung und Profilrückblick.
+  Ihre Optionsnamen entsprechen denen der EcoFlow-V3-Verlaufskarte. Einträge
+  für nicht vorhandene Entitäten können entfallen. Die Verlaufsdaten stammen
+  aus dem Home-Assistant-Recorder.
+
+Der Rückblick lässt sich zwischen 12, 24 und 48 Stunden umschalten. Tippen oder
+Überfahren zeigt Werte und Speicherphase am gewählten Zeitpunkt.
+
 ## Radar
 
 Standardmäßig gelten:

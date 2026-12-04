@@ -1,8 +1,13 @@
-# Home Dashboard iPad · V2.4.8
+# Home Dashboard iPad · V2.5.0
 
 Eine konfigurierbare Home-Assistant-Karte für ein übersichtliches Dashboard im Querformat. **Der öffentliche Code enthält keine Zuordnungen zu einer konkreten HA-Installation.** Entitäten werden im eigenen HA-Dashboard-YAML gespeichert und bleiben bei HACS-Updates erhalten.
 
 ![Dashboard mit ausschließlich synthetischen Beispieldaten](docs/demo.png)
+
+## Neu in V2.5.0
+
+- Dritter Reiter **Batterie** mit geschätzter Stromkostenersparnis und dem EcoFlow-V3-Verlauf für Preis, Ladezustand, Speicherphasen und Leistung. Der Diagnoseexport entfällt.
+- Die Diagrammkarte ist in der Home-Dashboard-Ressource enthalten. Den Reiter im eigenen Dashboard-YAML ergänzen und die EcoFlow-Sensoren lokal zuordnen. [Batteriereiter einrichten](docs/CONFIGURATION.md#batteriereiter)
 
 ## Neu in V2.4.8
 

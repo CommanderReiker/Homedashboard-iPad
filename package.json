@@ -1,11 +1,11 @@
 {
   "name": "homedashboard-ipad",
-  "version": "2.4.8",
+  "version": "2.5.0",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.js",
-    "check": "node --check www/home-dashboard/home-dashboard.js",
+    "check": "node --check www/home-dashboard/home-dashboard.js && node --check www/home-dashboard/battery-chart.js",
     "build": "node tools/build.mjs",
     "check:dist": "node tools/build.mjs --check && node --check dist/Homedashboard-iPad.js"
   }
