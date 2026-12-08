@@ -150,7 +150,9 @@ EcoFlow-V3-Installation. Das Diagramm ist in der Home-Dashboard-Ressource enthal
   aus dem Home-Assistant-Recorder.
 
 Der Rückblick lässt sich zwischen 12, 24 und 48 Stunden umschalten. Tippen oder
-Überfahren zeigt Werte und Speicherphase am gewählten Zeitpunkt.
+Überfahren zeigt Werte und Speicherphase am gewählten Zeitpunkt. Die aktuelle
+Speicherphase steht farbig oben rechts im Diagramm. Bei fehlendem oder
+veraltetem Status steht dort „Unbekannt“.
 
 ## Radar
 

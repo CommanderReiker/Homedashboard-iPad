@@ -1,10 +1,11 @@
-import {escapeHTML as escape} from './data.js?v=2.5.0';
+import {escapeHTML as escape} from './data.js?v=2.5.1';
 
-/* Adapted from Home_Assistant_Ecoflow, EcoFlow energy chart 3.7.1.
+/* Adapted from Home_Assistant_Ecoflow, EcoFlow energy chart.
  * Local Home Assistant card. No CDN, libraries, services or control calls.
  * History: authenticated HA REST API; forecast: existing V3 sensor attributes.
  */
 const HOUR = 3600000;
+const ECOFLOW_CHART_VERSION = '3.8.0';
 // Phase tint of the plots. Dark themes need more opacity for
 // the same visible strength. Lines carry a halo, so they stay readable on top.
 export const PHASE_OPACITY = {light: .45, dark: .6};
@@ -40,7 +41,7 @@ export const MODES = {
   warten: ['Warten', '#a78bca'], unbekannt: ['Preise fehlen', '#9ca3af'],
   deaktiviert: ['Deaktiviert', '#858585'],
 };
-const mode = value => MODES[value] || ['Unbekannt', '#9ca3af'];
+const mode = value => Object.hasOwn(MODES, value) ? MODES[value] : ['Unbekannt', '#9ca3af'];
 const numeric = value => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value));
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
@@ -345,15 +346,23 @@ export class HomeDashboardBatteryChart extends (globalThis.HTMLElement || class 
     if(!network&&this._showReference&&!model.reference.length)messages.push('Profilrückblick nicht verfügbar: Verbrauchsprofil-Sensor prüfen.');
     if(network&&!model.stale&&!model.futureGrid.length)messages.push('Netzleistungsprognose fehlt: aktualisierten Planer übernehmen und nächste Berechnung abwarten.');
     const latestPrice = model.prices.at(-1);
+    const currentMode = model.stale ? undefined : this._hass.states[this._config.status_entity]?.state;
+    const [phaseLabel, phaseColor] = mode(currentMode);
     this._chart.innerHTML = `<style>
       :host {display:block} ha-card {display:block;padding:20px 16px 14px;box-sizing:border-box;color:var(--primary-text-color,#243042);background:var(--ha-card-background,var(--card-background-color,#fff));border-radius:var(--ha-card-border-radius,12px);border:1px solid var(--divider-color,#ddd)}
       h2 {font-size:20px;font-weight:500;margin:0 0 6px} .sub,.notes {font-size:12px;color:var(--secondary-text-color,#687386);line-height:1.5} .controls {display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:12px 0 4px;font-size:12px}
+      .card-heading {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:12px}
+      .current-phase {display:inline-flex;align-items:center;white-space:nowrap;font-size:14px;font-weight:600}
+      .current-phase .dot {width:12px;height:12px;margin-right:6px}
       button {cursor:pointer;background:transparent;color:inherit;border:1px solid var(--divider-color,#cbd5e1);border-radius:6px;padding:6px 10px;font:inherit} button[aria-pressed=true] {background:#27639d;color:white;border-color:#27639d}
       svg {display:block;width:100%;height:auto;touch-action:pan-y} text {font:11px sans-serif;fill:var(--secondary-text-color,#687386)} .label {font-size:13px;font-weight:600;fill:var(--primary-text-color,#243042)} .grid {stroke:var(--divider-color,#9aa6b5);stroke-width:.6;opacity:.35} .separator {stroke:var(--ha-card-background,var(--card-background-color,#fff));stroke-width:1.5} .halo path {fill:none;stroke:var(--ha-card-background,var(--card-background-color,#fff));stroke-width:5.5;stroke-linejoin:round;opacity:.9}
       .legend {display:flex;flex-wrap:wrap;gap:5px 14px;margin:4px 0 12px;font-size:12px} .legend span {white-space:nowrap} .dot {display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px} .tip {min-height:42px;padding:8px 10px;margin:4px 0 10px;background:var(--secondary-background-color,#f2f5f9);border-radius:6px;font-size:12px;line-height:1.5} .warning {margin:6px 0;color:var(--warning-color,#a46400);font-size:12px}
       #hit {cursor:crosshair;user-select:none;-webkit-touch-callout:none}
     </style><ha-card>
-      <h2>Preis, SOC und Speicherphasen</h2>
+      <header class="card-heading">
+        <h2>Preis, SOC und Speicherphasen</h2>
+        <span class="current-phase" title="Aktuelle Steuerungsphase"><i class="dot" style="background:${phaseColor}" aria-hidden="true"></i>${escape(phaseLabel)}</span>
+      </header>
       <div class="sub">${this._config.history_hours} h Historie · ${latestPrice ? `Preise bekannt bis ${escape(time(latestPrice.end))}` : 'Zukünftige Preise fehlen'}<br>Rechts von „Jetzt“: ${model.preview?'Vorschau – V3 steuert nicht':'geplanter Ablauf'} · Zeitzone ${escape(zone)}</div>
       <div class="controls">Rückblick ${[12,24,48].map(h=>`<button data-hours="${h}" aria-pressed="${h===this._config.history_hours}">${h} h</button>`).join('')}<button data-refresh>Aktualisieren</button></div>
       <div class="controls"><button data-view="house" aria-pressed="${!network}">Hauslast</button><button data-view="grid" aria-pressed="${network}">Netzleistung</button>${network?'':`<button data-reference aria-pressed="${!!this._showReference}">Profilrückblick</button>`}</div>
@@ -380,7 +389,7 @@ export class HomeDashboardBatteryChart extends (globalThis.HTMLElement || class 
       <div class="notes" data-comparison>${comparison.hours?`Vergangenheit · ${comparison.hours.toFixed(2)} h gemeinsame Daten · mittlere absolute Abweichung ${comparison.mae.toFixed(0)} W · mittlere Abweichung Ist − Annahme ${signed(comparison.bias)} W · Energiedifferenz ${signed(comparison.delta_kwh,3)} kWh.`:'Abweichung zur damaligen Annahme noch nicht bestimmbar: keine gemeinsamen aufgezeichneten Werte.'} Rot: Ist höher, türkis: Ist niedriger als die aufgezeichnete Annahme. Lücken werden nicht bewertet.</div>
       ${reference.length?'<div class="warning">Profilrückblick: heutiges Startprofil und heutige Parameter rückgerechnet. Keine damalige Prognose, kein unabhängiger Prognosetest; nicht in den Abweichungskennzahlen enthalten.</div>':''}
       <div class="legend">${Object.entries(MODES).map(([,v])=>`<span><i class="dot" style="background:${v[1]}"></i>${v[0]}</span>`).join('')}</div>
-      <div class="notes">Durchgezogen: aufgezeichneter Preis / SOC. Gestrichelt: bekannter zukünftiger Preis / geschätzter SOC. Farben zeigen Steuerungsentscheidungen und Planung, keine gemessene Stromrichtung. Verbrauch: grün = rekonstruiert, orange = damals angenommener Bedarf bzw. zukünftige Prognose. ${network?'Netz-Istwerte enthalten auch ungeplante Autoladungen.':'Keine sichere Batterierichtung oder erkannte Autoladung: Lücke.'} Vor Installation kann Ist-Verbrauch rückblickend aus Rohsensoren rekonstruiert werden (30-s-Raster); frühere Prognosen werden nicht erfunden. Netzleistung: Haus − PV + Batterieladung − Batterieabgabe. Die Ladezeitreserve kann die mittlere Modell-Ladeleistung unter 1,05 kW senken. Die damalige Hauslastannahme enthält einen Live-Anteil und ist keine unabhängige Vorhersage. Historie wird alle fünf Minuten abgerufen.</div>
+      <div class="notes">Durchgezogen: aufgezeichneter Preis / SOC. Gestrichelt: bekannter zukünftiger Preis / geschätzter SOC. Farben zeigen Steuerungsentscheidungen und Planung, keine gemessene Stromrichtung. Verbrauch: grün = rekonstruiert, orange = damals angenommener Bedarf bzw. zukünftige Prognose. ${network?'Netz-Istwerte enthalten auch ungeplante Autoladungen.':'Keine sichere Batterierichtung oder erkannte Autoladung: Lücke.'} Vor Installation kann Ist-Verbrauch rückblickend aus Rohsensoren rekonstruiert werden (30-s-Raster); frühere Prognosen werden nicht erfunden. Netzleistung: Haus − PV + Batterieladung − Batterieabgabe. Die Ladezeitreserve kann die mittlere Modell-Ladeleistung unter 1,05 kW senken. Die damalige Hauslastannahme enthält einen Live-Anteil und ist keine unabhängige Vorhersage. Historie wird alle fünf Minuten abgerufen. EcoFlow-Diagrammbasis ${ECOFLOW_CHART_VERSION}.</div>
       ${messages.map(message=>`<div class="warning">${escape(message)}</div>`).join('')}
     </ha-card>`;
     this.shadowRoot.querySelectorAll('[data-hours]').forEach(button => button.onclick = () => {
