@@ -39,8 +39,10 @@ try:
         assert 'Strom, BKW & Batterie' in root.locator('#pv h2').inner_text()
         assert '73%' in root.locator('#pv .battery').inner_text()
         assert '8,42' in root.locator('#pv .consumption').inner_text()
-        assert '2,34' in root.locator('#pv .cost').inner_text()
-        assert '€' in root.locator('#pv .cost').inner_text()
+        assert root.locator('#pv .energy-costs h3').inner_text() == 'Stromkosten'
+        assert root.locator('#pv .cost').inner_text() == 'heute\n2,34 €'
+        assert root.locator('#pv .cost-month').inner_text() == 'Monat\n184,67 €'
+        assert root.locator('#pv .cost-car').inner_text() == 'Auto\n29,75 €'
         assert root.locator('#climate .room').nth(9).get_attribute('class') == 'room pm25'
         assert root.locator('#climate .room').last.locator('strong').inner_text() == 'Außen'
         assert root.locator('.pm25-current').inner_text() == '6,4'
@@ -51,7 +53,7 @@ try:
         page.evaluate('window.dashboard._data.daily.forEach(f=>{f.temperature=14.7;f.templow=6.7}); window.dashboard._data.hourly.forEach(f=>f.temperature=9.8); window.dashboard._render()')
         for width, height in [(1024, 768), (960, 700), (1280, 800)]:
             page.set_viewport_size({'width': width, 'height': height})
-            for selector, parent in [('#climate .room', '#climate'), ('#weather .days>div', '#weather'), ('#weather .hours>div', '#weather'), ('#pv .energy-values', '#pv'), ('#calendar>*', '#calendar'), ('#car>*', '#car')]:
+            for selector, parent in [('#climate .room', '#climate'), ('#weather .days>div', '#weather'), ('#weather .hours>div', '#weather'), ('#pv .energy-values, #pv .energy-costs', '#pv'), ('#calendar>*', '#calendar'), ('#car>*', '#car')]:
                 boundary = root.locator(parent).bounding_box()
                 for element in root.locator(selector).all():
                     box = element.bounding_box()
@@ -66,7 +68,7 @@ try:
             assert energy_box['height'] < 190
             assert root.locator('#calendar .event').count() == 4
             # Last room's min/max and each forecast's text must fit inside their rows.
-            for selector in ['#climate .room>div', '#weather .days>div', '#weather .hours>div', '#pv .energy-values>div', '#calendar .event>div']:
+            for selector in ['#climate .room>div', '#weather .days>div', '#weather .hours>div', '#pv .energy-values>div, #pv .energy-cost-values>div', '#calendar .event>div']:
                 for element in root.locator(selector).all():
                     assert element.evaluate('(e)=>e.scrollHeight<=e.clientHeight+1 && e.scrollWidth<=e.clientWidth+1'), (width, height, selector)
         page.evaluate('window.dashboard._calendarFailures=1;window.dashboard._render()')
@@ -89,6 +91,13 @@ try:
             for el in root.locator('#calendar>*').all():
                 b=el.bounding_box()
                 assert b['y']+b['height']<=calendar_box['y']+calendar_box['height']
+        for width, height in [(900, 600), (761, 600), (390, 844), (320, 640)]:
+            page.set_viewport_size({'width':width,'height':height})
+            tile = root.locator('#pv').bounding_box()
+            costs = root.locator('#pv .energy-costs').bounding_box()
+            assert costs['y'] + costs['height'] <= tile['y'] + tile['height'] - 8, (width, height)
+            for cell in root.locator('#pv .energy-values>div, #pv .energy-cost-values>div').all():
+                assert cell.evaluate('(e)=>e.scrollWidth<=e.clientWidth+1'), (width, height)
         page.set_viewport_size({'width':1280,'height':800})
         for value, expected in [('0', 'red'), ('19.9', 'red'), ('20', 'yellow'), ('69.9', 'yellow'), ('70', 'green'), ('100', 'green'), ('unavailable', None)]:
             page.evaluate('(v)=>{window.mockHass.states["sensor.demo_vehicle_soc"].state=v; window.dashboard._render()}', value)
@@ -173,17 +182,28 @@ try:
             assert root.locator('#calendar .event>div').all_inner_texts() == expected
             assert f'Seite {index+1}/2' in root.locator('#calendar').inner_text()
         page.evaluate('window.dashboard._page=0;window.dashboard._render()')
-        # Energy values come from the configured daily sensors, including zero,
+        # Energy values come from the configured sensors, including zero,
         # credits, unavailable states and alternate local mappings/currencies.
         for value, expected in [('0','0,00'), ('-1.25','-1,25'), ('unavailable','—'), ('unknown','—')]:
-            page.evaluate('(value)=>{window.mockHass.states["sensor.demo_electricity_cost_today"].state=value;window.mockHass.states["sensor.demo_electricity_consumption_today"].state=value;window.dashboard.hass=window.mockHass}', value)
+            page.evaluate('''(value)=>{
+                for (const id of ["electricity_cost_today", "electricity_cost_month", "vehicle_charging_cost_month", "electricity_consumption_today"])
+                    window.mockHass.states[window.demoConfig.entities[id]].state=value;
+                window.dashboard.hass=window.mockHass;
+            }''', value)
             assert expected in root.locator('#pv .cost').inner_text()
+            assert expected in root.locator('#pv .cost-month').inner_text()
+            assert expected in root.locator('#pv .cost-car').inner_text()
             assert expected in root.locator('#pv .consumption').inner_text()
         page.evaluate('window.dashboard._config.entities.electricity_cost_today="sensor.custom_cost";window.mockHass.states["sensor.custom_cost"]={state:"9.87",attributes:{unit_of_measurement:"CHF"}};window.dashboard.hass=window.mockHass')
         assert '9,87' in root.locator('#pv .cost').inner_text() and 'CHF' in root.locator('#pv .cost').inner_text()
         page.evaluate('window.mockHass.states["sensor.custom_cost"].attributes.unit_of_measurement="<img src=x onerror=alert(1)>";window.dashboard.hass=window.mockHass')
         assert root.locator('#pv img').count() == 0
-        page.evaluate('window.mockHass.states["sensor.demo_electricity_cost_today"].state="2.34";window.mockHass.states["sensor.demo_electricity_consumption_today"].state="8.42"')
+        page.evaluate('''() => {
+            const values = {electricity_cost_today: "2.34", electricity_cost_month: "184.67",
+                vehicle_charging_cost_month: "29.75", electricity_consumption_today: "8.42"};
+            for (const [key, state] of Object.entries(values))
+                window.mockHass.states[window.demoConfig.entities[key]].state = state;
+        }''')
         # Vehicle name entity takes precedence, updates through hass, and stays plain text.
         assert root.locator('#car h2').inner_text() == '🚘 Demoauto'
         page.evaluate('window.dashboard.setConfig({...window.demoConfig,vehicle_name:"Fallback",vehicle_name_entity:"input_text.demo_vehicle_name"}); window.dashboard.hass=window.mockHass')
@@ -258,6 +278,8 @@ try:
         assert root.locator('#night').count() == 0
         assert '—' in root.locator('#pv .consumption').inner_text()
         assert '—' in root.locator('#pv .cost').inner_text()
+        assert root.locator('#pv .cost-month').inner_text() == 'Monat\n—'
+        assert root.locator('#pv .cost-car').inner_text() == 'Auto\n—'
         assert not errors, errors
         browser.close()
         print('PASS: interactive price detail (touch, drag, keyboard, negative prices, empty data, today-only), iPad layout, service responses, calendar escaping, today-only fallback, climate and PM2.5 ordering')

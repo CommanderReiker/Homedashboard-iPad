@@ -88,23 +88,25 @@ entities:
   pv_energy_today: sensor.demo_pv_energy_today
   electricity_consumption_today: sensor.demo_electricity_consumption_today
   electricity_cost_today: sensor.demo_electricity_cost_today
+  electricity_cost_month: sensor.demo_electricity_cost_month
   vehicle_range: sensor.demo_vehicle_range
   vehicle_soc: sensor.demo_vehicle_soc
   vehicle_plug: binary_sensor.demo_vehicle_plug
   vehicle_charging: binary_sensor.demo_vehicle_charging
   vehicle_target_soc: sensor.demo_vehicle_target_soc
   vehicle_charged_today: sensor.demo_vehicle_charged_today
+  vehicle_charging_cost_month: sensor.demo_vehicle_charging_cost_month
 ```
 
 Die Autokachel beschriftet `entities.vehicle_charged_today` ab V2.4.5 mit „Heute geladen: … kWh“. Sensorzuordnung, Wert und Nachkommastelle bleiben unverändert.
 
-Erwartete Einheiten: aktueller Strompreis ct/kWh, PV-Leistung W, PV-Tagesertrag kWh, Strom-Tagesverbrauch kWh, Stromkosten als Geldbetrag für heute, Fahrzeugreichweite km, Ladezustände %, heute geladene Energie kWh. Die beiden Fahrzeug-Statussensoren verwenden `on`/`off`. Nicht vorhandene Zuordnungen können entfallen oder `null` sein.
+Der aktuelle Preis wird in ct/kWh erwartet, die PV-Leistung in W, Ertrag und Verbrauch in kWh, die Kosten als Geldbeträge, die Fahrzeugreichweite in km und Ladezustände in Prozent. Die beiden Fahrzeug-Statussensoren verwenden `on`/`off`. Nicht vorhandene Zuordnungen können entfallen oder `null` sein.
 
 Der Preisverlauf wird mit `tibber.get_prices` getrennt vom aktuellen Preissensor abgefragt. Der Abruf ist aktiviert, wenn `entities.current_price` oder `tibber_home` konfiguriert ist. Bei mehreren Tibber-Häusern `tibber_home` setzen, damit keine falsche Auswahl erfolgt. Preise und Termine werden alle fünf Minuten, Wetter alle 30 Minuten und Temperatur-Min/Max alle 15 Minuten angefragt, solange die Seite aktiv ist.
 
 ### Strom, BKW & Batterie
 
-Ab V2.3.0 tauschen Kalender und Energiekachel ihre Positionen. **Strom, BKW & Batterie** steht jetzt mittig unter dem Preisdiagramm; der Kalender steht darunter. Seit V2.4.1 ist die Stromkachel flacher und die Kalenderkachel entsprechend höher; sämtliche Stromwerte bleiben sichtbar.
+**Strom, BKW & Batterie** steht zwischen dem Preisdiagramm und dem Kalender. Die Zeile **Stromkosten** zeigt ab V2.6.0 die Spalten **heute**, **Monat** und **Auto**.
 
 Die Energiekachel zeigt:
 
@@ -112,15 +114,69 @@ Die Energiekachel zeigt:
 | --- | --- | --- |
 | Verbrauch heute | `entities.electricity_consumption_today` | Numerische Tagessumme in kWh |
 | Stromkosten heute | `entities.electricity_cost_today` | Numerische Kostensumme für heute in der Geldeinheit des Sensors |
+| Stromkosten Monat | `entities.electricity_cost_month` | Numerische Kostensumme für den laufenden Kalendermonat |
+| Stromkosten Auto | `entities.vehicle_charging_cost_month` | Numerische Ladekosten des Autos im laufenden Kalendermonat |
 | BKW-Leistung | `entities.pv_power` | Aktuelle Leistung in W |
 | Ertrag heute | `entities.pv_energy_today` | Tagesertrag in kWh |
 | Speicher-SOC | `battery_soc` | Ladezustand in Prozent; weiterhin auf Kartenebene |
 
-Die beiden neuen Zuordnungen im **bestehenden** `entities:`-Block deiner lokalen Karte ergänzen. Die Beispiel-IDs durch eigene Tageszähler ersetzen; die vorhandenen Zuordnungen stehen lassen. Der [vollständige YAML-Vorschlag](../dashboard/dashboard.example.yaml) enthält nur synthetische Platzhalter.
+Die optionalen Monatszuordnungen im bestehenden `entities:`-Block der lokalen Karte ergänzen und die Beispiel-IDs durch die eigenen Kostensensoren ersetzen. [Vollständiges Dashboard-Beispiel](../dashboard/dashboard.example.yaml)
 
-Verbrauch und Kosten werden direkt aus den Sensorzuständen übernommen und mit zwei Nachkommastellen angezeigt. Die Tagesabgrenzung und das Zurücksetzen übernimmt der jeweilige HA-Sensor. Es gibt keine eigene Summierung und keine Berechnung „Tagesverbrauch × aktueller Strompreis“; insbesondere bei variablen Tarifen muss der Kostensensor die zeitabhängigen Preise bereits berücksichtigen.
+Die Karte übernimmt Verbrauch und Kosten direkt aus den Sensorzuständen und zeigt sie mit zwei Nachkommastellen an. Der jeweilige Home-Assistant-Sensor übernimmt die Tages- oder Monatsabgrenzung und bei variablen Tarifen die Berechnung mit den zeitabhängigen Preisen.
 
-Für die Kosten wird `unit_of_measurement` des Sensors angezeigt, ersatzweise die HA-Währung und schließlich `€`. Die Karte rechnet weder Wh in kWh noch Cent in Euro um. Fehlende Zuordnungen und Zustände wie `unknown` oder `unavailable` erscheinen als `—`; echte Nullwerte bleiben sichtbar. Änderungen werden mit den HA-Zuständen übernommen. Die neuen Werte lösen keine zusätzlichen Service- oder Historienabfragen aus.
+Für die Kosten verwendet die Karte `unit_of_measurement` des Sensors, ersatzweise die HA-Währung und schließlich `€`. Sie schreibt `EUR` als `€` aus und übernimmt den Betrag in der gelieferten Einheit. Fehlende Zuordnungen und Zustände wie `unknown` oder `unavailable` erscheinen als `—`. Echte Nullwerte bleiben sichtbar. Die Anzeige aktualisiert sich mit den HA-Zuständen.
+
+#### Auto-Ladekosten mit Home-Assistant-Helfern
+
+Die Spalte **Auto** erwartet einen Geldbetrag für den laufenden Monat. Ein vorhandener monatlicher Ladekostensensor kann direkt unter `entities.vehicle_charging_cost_month` eingetragen werden. Die folgende Helferkette schätzt den Betrag aus der Gesamtwirkleistung und dem aktuellen Arbeitspreis.
+
+In der eigenen `configuration.yaml` die beiden Platzhalter durch einen Leistungssensor in W oder kW und einen Preissensor in EUR/kWh ersetzen. Im Beispiel beginnt die Erfassung bei mehr als 9 kW und begrenzt die angesetzte Ladeleistung auf 11 kW. Diese Werte an die Messdaten und die Wallbox anpassen. Bereits vorhandene Abschnitte `template:`, `sensor:` und `utility_meter:` um die jeweiligen Einträge ergänzen.
+
+```yaml
+template:
+  - variables:
+      wirkleistung: sensor.demo_gesamtwirkleistung
+      strompreis: sensor.demo_strompreis_euro_pro_kwh
+    sensor:
+      - name: Demo Auto Ladekosten pro Stunde
+        unique_id: demo_auto_ladekosten_pro_stunde
+        default_entity_id: sensor.demo_auto_ladekosten_pro_stunde
+        unit_of_measurement: 'EUR/h'
+        availability: >-
+          {{ is_number(states(wirkleistung))
+             and state_attr(wirkleistung, 'unit_of_measurement') in ['W', 'kW']
+             and is_number(states(strompreis)) }}
+        state: >-
+          {% set divisor = 1000 if state_attr(wirkleistung, 'unit_of_measurement') == 'W' else 1 %}
+          {% set gesamt_kw = (states(wirkleistung) | float(0)) / divisor %}
+          {% set auto_kw = ([gesamt_kw, 11] | min) if gesamt_kw > 9 else 0 %}
+          {{ auto_kw * (states(strompreis) | float(0)) }}
+
+sensor:
+  - platform: integration
+    source: sensor.demo_auto_ladekosten_pro_stunde
+    name: Demo Auto Ladekosten Gesamt
+    unit_time: h
+    method: left
+    round: 6
+    max_sub_interval:
+      minutes: 1
+
+utility_meter:
+  demo_vehicle_charging_cost_month:
+    source: sensor.demo_auto_ladekosten_gesamt
+    cycle: monthly
+    net_consumption: true
+    periodically_resetting: false
+```
+
+Nach der Konfigurationsprüfung und dem Neustart die Entitäts-ID des Monatszählers unter **Entwicklerwerkzeuge → Zustände** prüfen. Im bestehenden `entities:`-Block der Dashboard-Karte eintragen:
+
+```yaml
+  vehicle_charging_cost_month: sensor.demo_vehicle_charging_cost_month
+```
+
+Der Zähler erfasst die Kosten ab Einrichtung. Bei Verwendung der Gesamtwirkleistung kann auch anderer Haushaltsverbrauch in die Schätzung eingehen. Bis einschließlich 9 kW zählt das Beispiel 0 €.
 
 ### Strompreise vergrößern und auswählen
 

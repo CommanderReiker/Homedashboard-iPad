@@ -33,7 +33,8 @@ try:
 
         assert root.locator('.actual-line').count() == 4
         assert root.locator('.target-line').count() == 4
-        assert root.locator('.heating-chart rect').count() > 0
+        band_selector = 'g[clip-path] > rect'
+        assert root.locator(f'.heating-chart {band_selector}').count() > 0
         assert page.evaluate('window.calls.length') == 1
         path = page.evaluate('window.calls[0].path')
         assert 'significant_changes_only=0' in path and 'no_attributes' not in path and 'minimal_response' not in path
@@ -47,15 +48,15 @@ try:
             window.dashboard._heatingHistory={start,end,rows};window.dashboard._render();
         }""")
         for chart in root.locator('.heating-chart').all():
-            assert chart.locator('rect').count() == 1
+            assert chart.locator(band_selector).count() == 1
         page.evaluate('window.dashboard._heatingHistory.rows.forEach(rows=>rows[30].attributes.hvac_action="idle");window.dashboard._render()')
         for chart in root.locator('.heating-chart').all():
-            assert chart.locator('rect').count() == 2
-            bands=chart.locator('rect').evaluate_all('(els)=>els.map(e=>({x:+e.getAttribute("x"),width:+e.getAttribute("width")}))')
+            assert chart.locator(band_selector).count() == 2
+            bands=chart.locator(band_selector).evaluate_all('(els)=>els.map(e=>({x:+e.getAttribute("x"),width:+e.getAttribute("width")}))')
             assert abs(bands[1]['x']-(bands[0]['x']+bands[0]['width'])-394/1440)<1e-8
         page.evaluate('window.dashboard._heatingHistory.rows.forEach(rows=>rows[40].state="unavailable");window.dashboard._render()')
         for chart in root.locator('.heating-chart').all():
-            assert chart.locator('rect').count() == 3
+            assert chart.locator(band_selector).count() == 3
         page.evaluate('window.dashboard._heatingHistory=window.savedHeatingHistory;window.dashboard._render()')
         # Four flat cards fit on the iPad; mobile stacks without horizontal overflow.
         for width, height in [(1024,768),(960,700),(1280,800),(600,900),(390,844)]:

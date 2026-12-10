@@ -74,12 +74,14 @@ views:
       pv_energy_today: sensor.demo_pv_energy_today
       electricity_consumption_today: sensor.demo_electricity_consumption_today
       electricity_cost_today: sensor.demo_electricity_cost_today
+      electricity_cost_month: sensor.demo_electricity_cost_month
       vehicle_range: sensor.demo_vehicle_range
       vehicle_soc: sensor.demo_vehicle_soc
       vehicle_plug: binary_sensor.demo_vehicle_plug
       vehicle_charging: binary_sensor.demo_vehicle_charging
       vehicle_target_soc: sensor.demo_vehicle_target_soc
       vehicle_charged_today: sensor.demo_vehicle_charged_today
+      vehicle_charging_cost_month: sensor.demo_vehicle_charging_cost_month
     vehicle_name: Demoauto
     # Optional ab V2.1.2: Name aus einem eigenen Text-Helfer
     # vehicle_name_entity: input_text.demo_vehicle_name

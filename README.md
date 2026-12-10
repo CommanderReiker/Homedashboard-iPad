@@ -1,8 +1,14 @@
-# Home Dashboard iPad · V2.5.1
+# Home Dashboard iPad · V2.6.0
 
 Eine konfigurierbare Home-Assistant-Karte für ein übersichtliches Dashboard im Querformat. **Der öffentliche Code enthält keine Zuordnungen zu einer konkreten HA-Installation.** Entitäten werden im eigenen HA-Dashboard-YAML gespeichert und bleiben bei HACS-Updates erhalten.
 
 ![Dashboard mit ausschließlich synthetischen Beispieldaten](docs/demo.png)
+
+## Neu in V2.6.0
+
+- **Strom, BKW & Batterie** zeigt unter **Stromkosten** die Spalten **heute**, **Monat** und **Auto**.
+- Haushalts- und Auto-Monatskosten lassen sich über optionale Sensorzuordnungen im eigenen Dashboard-YAML ergänzen. Eurobeträge erscheinen mit `€`.
+- Die Konfigurationsanleitung enthält ein Beispiel für einen monatlichen Ladekostenzähler in Home Assistant. [Stromkosten konfigurieren](docs/CONFIGURATION.md#strom-bkw--batterie)
 
 ## Neu in V2.5.1
 
@@ -119,7 +125,7 @@ Weitere Details: [Releasehinweise V2.1.1](docs/releases/v2.1.1.md).
 - Raumtemperatur, Luftfeuchte, CO₂ und optional Niederschlagsmenge sowie PM2.5; Tages-Min/Max für Temperatur und PM2.5 aus der HA-Historie.
 - Tibber-Preisverlauf für heute und automatisch auch morgen, sobald Preise vorhanden sind. Antippen öffnet die Großansicht mit verschiebbarem Cursor, Zeitintervall und Preis in ct/kWh.
 - Weather Radar Card mit DWD, 60 Minuten Vergangenheit, 60 Minuten Vorhersage und Zoomstufe 8.
-- Stunden- und Tageswetter, Fahrzeugstatus, Strom-Tagesverbrauch und Tageskosten, PV-Leistung, Tagesertrag und Speicher-SOC.
+- Stunden- und Tageswetter, Fahrzeugstatus, Strom-Tagesverbrauch, Tages- und Monatskosten, PV-Leistung, Tagesertrag und Speicher-SOC.
 - Gemeinsame Kalenderliste für heute und morgen, automatischer Seitenwechsel.
 
 Entwickelt für ein 9,7-Zoll-iPad im Querformat, beispielsweise iPad der 6. Generation. Browserdarstellung mit nachgebildeter HA-Kopf-/Seitenleiste bei 1024 × 768, 960 × 700 und 1280 × 800 geprüft. Kein Nachweis eines Tests auf einem physischen iPad oder mit einer bestimmten HA-Installation.
