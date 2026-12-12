@@ -9,6 +9,8 @@ views:
     battery_soc: sensor.demo_storage_soc
     # Optional: eigene PM2.5-Entität, auf Kartenebene
     pm25: sensor.demo_pm25
+    # Optional für die Lüftungsanzeige, lokal durch eigene Licht-Entität ersetzen
+    ventilation_entity: light.demo_ventilation
     # Reihenfolge der Anzeige: Innenräume nach Wunsch, Außen zuletzt.
     rooms:
     - - Raum 1

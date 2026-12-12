@@ -11,6 +11,7 @@ Eigene Entitäts-IDs gehören in den **Rohkonfigurationseditor des eigenen HA-Da
 | `heating` | Lokale Schalter- und Reglerzuordnungen für die Heizungsansicht; standardmäßig leer |
 | `rooms` | Raumzeilen in Anzeigereihenfolge, mit dem Außensensor als letztem Eintrag |
 | `pm25` | Optionale Sensor-ID für PM2.5 mit aktuellem Wert und Tages-Min/Max; nicht gesetzt |
+| [`ventilation_entity`](#lüftung) | Optionale Licht-Entität für Betriebsmodus und Stufe der Lüftung in „Zuhause“ |
 | `weather` | Eigene `weather`-Entität; standardmäßig nicht gesetzt |
 | `calendars` | Liste eigener Kalender-IDs; standardmäßig leer |
 | `battery_soc` | Sensor für Speicher-Ladezustand in Prozent; nicht gesetzt |
@@ -31,7 +32,7 @@ rooms:
   - [Außen, sensor.demo_outside_temperature, sensor.demo_outside_humidity, null, sensor.demo_rain_today]
 ```
 
-Die IDs sind Platzhalter und müssen lokal durch eigene ersetzt werden. Bei fehlendem CO₂-Sensor `null` verwenden. Die optionale fünfte ID zeigt Niederschlag statt CO₂. Bis zu zehn Temperaturzeilen plus einer optionalen PM2.5-Zeile sind im iPad-Layout geprüft. Viele weitere Zeilen oder vergrößerte Systemschrift können mehr Platz benötigen. Die Historie wird nur für die angegebenen Temperatursensoren und den optionalen PM2.5-Sensor abgefragt.
+Die IDs sind Platzhalter und müssen lokal durch eigene ersetzt werden. Bei fehlendem CO₂-Sensor `null` verwenden. Die optionale fünfte ID zeigt Niederschlag statt CO₂. Bis zu zehn Temperaturzeilen mit PM2.5 und Lüftung sind im iPad-Layout geprüft. Viele weitere Zeilen oder vergrößerte Systemschrift können mehr Platz benötigen. Die Historie wird nur für die angegebenen Temperatursensoren und den optionalen PM2.5-Sensor abgefragt.
 
 Erwartete Einheiten: Temperatur °C, Feuchte %, CO₂ ppm. Niederschlag verwendet die Einheit des Sensors, ersatzweise mm. CO₂-Farben: unter 1000 ppm grün, ab 1000 ppm gelb, ab 2000 ppm rot. Fehlende oder nicht verfügbare Messwerte erscheinen als `—`.
 
@@ -48,11 +49,33 @@ Im **bestehenden** lokalen `rooms:`-Block vor dem letzten Eintrag (Außensensor)
 
 Den Namen und die Sensor-IDs durch eigene Werte ersetzen. Es ist kein neuer Konfigurationsschlüssel nötig. `null` steht für nicht konfigurierte Luftfeuchte- und CO₂-Sensoren; bei Bedarf dort ebenfalls eigene Sensoren eintragen. Die zusätzliche Temperatur zeigt wie die übrigen Zeilen Tages-Min/Max aus der HA-Historie.
 
-Die Anzeige endet bei konfiguriertem PM2.5-Sensor mit **PM2.5 → Außensensor**. Ein vollständiges Beispiel mit zehn Temperaturzeilen steht in [dashboard.example.yaml](../dashboard/dashboard.example.yaml).
+Sind beide optionalen Zeilen konfiguriert, endet die Anzeige mit **PM2.5 → Lüftung → Außensensor**. Ein vollständiges Beispiel mit zehn Temperaturzeilen steht in [dashboard.example.yaml](../dashboard/dashboard.example.yaml).
+
+### Lüftung
+
+Ab V2.7.0 lässt sich die Lüftung in der Raumklima-Kachel von „Zuhause“ anzeigen. In der bestehenden Karte auf derselben Ebene wie `rooms` und `pm25` die folgende Zeile ergänzen. Den Platzhalter lokal durch die eigene Licht-Entität ersetzen.
+
+```yaml
+ventilation_entity: light.demo_ventilation
+```
+
+Die Zeile erscheint auch ohne PM2.5. Sie zeigt den Betriebsmodus und bei laufender Lüftung die Stufe als Zahl und als fünf Segmente. Ohne Zuordnung entfällt die Zeile. Die Karte liest nur den aktuellen Zustand, sendet keine Steuerbefehle an die Lüftung und fragt keine Lüftungshistorie ab.
+
+| Helligkeit | Anzeige | Stufen in derselben Reihenfolge |
+| --- | --- | --- |
+| 60 %, 70 %, 80 %, 90 %, 100 % | Thermolüftung (Türkis) | 1, 2, 3, 4, 5 |
+| 50 % | Aus (Grau) | – |
+| 40 %, 30 %, 20 %, 10 %, 0 % | Entlüftung (Blau) | 1, 2, 3, 4, 5 |
+
+Die Karte rundet das Home-Assistant-Attribut `brightness` (0 bis 255) auf den nächsten Zehnerschritt in Prozent. So entsprechen sowohl 127 als auch 128 der Mittelstellung „Aus“.
+
+**Besonderheit bei 0 %**
+
+Home Assistant meldet Licht-Entitäten bei 0 % häufig als `off`. Die Karte interpretiert `off` deshalb als Entlüftung auf Stufe 5, auch wenn noch eine alte Helligkeit gespeichert ist. Bei unbekannter oder nicht verfügbarer Entität sowie bei fehlender oder ungültiger Helligkeit im Zustand `on` zeigt sie „Unbekannt“ in Gelb.
 
 ### PM2.5 mit Tages-Minimum und -Maximum
 
-Die optionale PM2.5-Zeile steht direkt **vor dem letzten Eintrag** von `rooms`. Den Außensensor deshalb als letzte Raumzeile belassen.
+Die optionale PM2.5-Zeile steht vor der Lüftung und dem letzten Eintrag von `rooms`. Den Außensensor deshalb als letzte Raumzeile belassen.
 
 Die Sensor-ID auf **Kartenebene** neben `weather`, `battery_soc` und `rooms` ergänzen, nicht unter `entities` oder in der Raumliste:
 

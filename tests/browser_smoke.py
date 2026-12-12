@@ -23,10 +23,10 @@ try:
         radar_config = page.evaluate('window.dashboard._radar.config')
         assert radar_config == {'type':'custom:weather-radar-card', 'height':'100%', 'data_source':'DWD', 'past_minutes':60, 'forecast_minutes':60, 'forecast_refresh_minutes':15, 'zoom_level':8}
         assert root.locator('#price').inner_text().find('heute + morgen') >= 0
-        assert root.locator('#climate .room').count() == 11
+        assert root.locator('#climate .room').count() == 12
         assert root.locator('#climate h2').count() == 0
         assert root.locator('#climate .room strong').all_inner_texts() == [
-            *(f'Raum {i}' for i in range(1, 9)), 'Zusatz', 'PM2.5', 'Außen'
+            *(f'Raum {i}' for i in range(1, 9)), 'Zusatz', 'PM2.5', 'Lüftung', 'Außen'
         ]
         added_room = root.locator('#climate .room').nth(7)
         assert added_room.locator('b').inner_text() == '21,4°'
@@ -49,6 +49,22 @@ try:
         assert root.locator('.pm25-range b').all_inner_texts() == ['2,1','14,8']
         assert 'µg/m³' in root.locator('.pm25').inner_text()
         assert page.evaluate('window.historyCalls[0].path.includes("sensor.demo_pm25")')
+        ventilation = root.locator('#climate .room').nth(10)
+        assert ventilation.locator('strong').inner_text() == 'Lüftung'
+        assert not page.evaluate('window.historyCalls[0].path.includes("light.demo_ventilation")')
+        for state, brightness, mode, level in [
+            ('on', 128, 'Aus', 0), ('on', 102, 'Entlüftung', 1),
+            ('off', None, 'Entlüftung', 5), ('unavailable', 255, 'Unbekannt', 0),
+            ('on', 204, 'Thermolüftung', 3)
+        ]:
+            page.evaluate("""([state,brightness])=>{
+              window.mockHass.states['light.demo_ventilation']={state,attributes:{brightness}};
+              window.dashboard.hass=window.mockHass;
+            }""", [state,brightness])
+            assert ventilation.locator('.vent-mode').inner_text() == mode
+            assert ventilation.locator('.active').count() == level
+            assert ventilation.locator('span').last.inner_text() == (f'{level}/5' if level else '')
+        assert not page.evaluate('window.calls.some(c=>c.domain==="light")')
         # Check the actual content, not only outer tiles, with HA chrome and decimals.
         page.evaluate('window.dashboard._data.daily.forEach(f=>{f.temperature=14.7;f.templow=6.7}); window.dashboard._data.hourly.forEach(f=>f.temperature=9.8); window.dashboard._render()')
         for width, height in [(1024, 768), (960, 700), (1280, 800)]:
@@ -58,6 +74,8 @@ try:
                 for element in root.locator(selector).all():
                     box = element.bounding_box()
                     assert box['y'] >= boundary['y'] and box['y'] + box['height'] <= boundary['y'] + boundary['height'] - 8, (width, height, selector, box, boundary)
+            assert root.locator('.rooms').evaluate('''rooms => [...rooms.children].every(row =>
+                [...row.children].every(child => child.offsetHeight <= row.clientHeight + 1))'''), (width,height)
             assert root.locator('#climate').bounding_box()['height'] > root.locator('#climate').bounding_box()['width']
             energy_box = root.locator('#pv').bounding_box()
             calendar_box = root.locator('#calendar').bounding_box()
@@ -68,7 +86,7 @@ try:
             assert energy_box['height'] < 190
             assert root.locator('#calendar .event').count() == 4
             # Last room's min/max and each forecast's text must fit inside their rows.
-            for selector in ['#climate .room>div', '#weather .days>div', '#weather .hours>div', '#pv .energy-values>div, #pv .energy-cost-values>div', '#calendar .event>div']:
+            for selector in ['#climate .ventilation>*', '#climate .room>div', '#weather .days>div', '#weather .hours>div', '#pv .energy-values>div, #pv .energy-cost-values>div', '#calendar .event>div']:
                 for element in root.locator(selector).all():
                     assert element.evaluate('(e)=>e.scrollHeight<=e.clientHeight+1 && e.scrollWidth<=e.clientWidth+1'), (width, height, selector)
         page.evaluate('window.dashboard._calendarFailures=1;window.dashboard._render()')
@@ -81,7 +99,7 @@ try:
         # The left-column wrapper returns to the existing narrow layout.
         for width in [760,600]:
             page.set_viewport_size({'width':width,'height':1024})
-            assert root.locator('#climate .room').count() == 11
+            assert root.locator('#climate .room').count() == 12
             assert root.locator('.left-column').evaluate('(e)=>getComputedStyle(e).display') == 'contents'
             for el in root.locator('#climate .room').all():
                 b=el.bounding_box()
@@ -263,8 +281,14 @@ try:
         page.evaluate('window.dashboard.setConfig({...window.demoConfig,pm25:null});window.dashboard.hass=window.mockHass')
         page.wait_for_function('!window.dashboard._busy')
         assert root.locator('.pm25').count() == 0
-        assert root.locator('#climate .room').count() == 10
         assert page.evaluate('!window.historyCalls.at(-1).path.includes("sensor.demo_pm25")')
+        assert root.locator('#climate .room').count() == 11
+        assert root.locator('#climate .room').nth(9).locator('strong').inner_text() == 'Lüftung'
+        page.evaluate('window.dashboard.setConfig({...window.demoConfig,ventilation_entity:null})')
+        page.wait_for_function('!window.dashboard._busy')
+        assert root.locator('.ventilation').count() == 0
+        assert root.locator('#climate .room').count() == 11
+        assert root.locator('.pm25 + .room strong').inner_text() == 'Außen'
         page.evaluate('window.dashboard.setConfig({pm25:"sensor.demo_pm25"});window.dashboard.hass=window.mockHass')
         page.wait_for_function('!window.dashboard._busy')
         assert root.locator('#climate .room').count() == 1
@@ -280,8 +304,18 @@ try:
         assert '—' in root.locator('#pv .cost').inner_text()
         assert root.locator('#pv .cost-month').inner_text() == 'Monat\n—'
         assert root.locator('#pv .cost-car').inner_text() == 'Auto\n—'
+        # The battery chart is registered by the same dashboard resource.
+        page.evaluate("""()=>{
+            const chart=document.createElement('home-dashboard-battery-chart');
+            chart.setConfig({soc_entity:'sensor.demo_storage_soc', price_entity:'sensor.demo_current_price'});
+            document.body.append(chart);
+            chart.hass=window.mockHass;
+        }""")
+        battery = page.locator('home-dashboard-battery-chart')
+        assert battery.locator('svg[role="img"]').count() == 1
+        assert battery.locator('[data-hours="24"]').get_attribute('aria-pressed') == 'true'
         assert not errors, errors
         browser.close()
-        print('PASS: interactive price detail (touch, drag, keyboard, negative prices, empty data, today-only), iPad layout, service responses, calendar escaping, today-only fallback, climate and PM2.5 ordering')
+        print('PASS: interactive price detail (touch, drag, keyboard, negative prices, empty data, today-only), iPad layout, service responses, calendar escaping, today-only fallback, climate, PM2.5 and ventilation ordering, battery chart')
 finally:
     server.shutdown()

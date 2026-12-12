@@ -1,9 +1,26 @@
-import {escapeHTML as esc, dayKey, dayWindow, midnight, numberState, selectPrices, calendarEvents, historyExtrema, temperatureValue, heatingActivity, heatingSeries, heatingIntervals} from './data.js?v=2.6.0';
-import './battery-chart.js?v=2.6.0';
+import {escapeHTML as esc, dayKey, dayWindow, midnight, numberState, ventilationStep, selectPrices, calendarEvents, historyExtrema, temperatureValue, heatingActivity, heatingSeries, heatingIntervals} from './data.js?v=2.7.0';
+import './battery-chart.js?v=2.7.0';
 
-const VERSION='2.6.0';
+const VERSION='2.7.0';
 const DEFAULT_ENTITIES={"current_price": null, "pv_power": null, "pv_energy_today": null, "electricity_consumption_today": null, "electricity_cost_today": null, "electricity_cost_month": null, "vehicle_range": null, "vehicle_soc": null, "vehicle_plug": null, "vehicle_charging": null, "vehicle_target_soc": null, "vehicle_charged_today": null, "vehicle_charging_cost_month": null};
 const WEATHER={sunny:['☀','Sonnig'],clear:['☀','Klar'],'clear-night':['☾','Klare Nacht'],cloudy:['☁','Bewölkt'],partlycloudy:['⛅','Teils bewölkt'],rainy:['🌧','Regen'],pouring:['🌧','Starkregen'],snowy:['❄','Schnee'],'snowy-rainy':['🌨','Schneeregen'],fog:['≋','Nebel'],windy:['≋','Windig'],'windy-variant':['≋','Windig'],lightning:['ϟ','Gewitter'],'lightning-rainy':['⛈','Gewitter'],hail:['🌨','Hagel'],exceptional:['⚠','Unwetter']};
+function ventilationRow(light) {
+  const step = ventilationStep(light);
+  const mode = step === null ? 'Unbekannt' : step === 0 ? 'Aus' : step > 0 ? 'Thermolüftung' : 'Entlüftung';
+  const color = step === null ? 'yellow' : step > 0 ? 'cyan' : step < 0 ? 'exhaust' : '';
+  const level = Math.abs(step ?? 0);
+  const bars = [1,2,3,4,5].map(i => `<i class="${i <= level ? 'active' : ''}"></i>`).join('');
+  return `<div class="room ventilation ${color}">
+    <strong>Lüftung</strong>
+    <span class="vent-mode"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <circle cx="12" cy="12" r="2"/>
+      ${[0,90,180,270].map(angle => `<path transform="rotate(${angle} 12 12)" d="M10 9.5C5 2 15 -1 16 4Q16 6 13 9Z"/>`).join('')}
+    </svg>${mode}</span>
+    <span class="vent-bars" aria-hidden="true">${bars}</span>
+    <span>${level ? level + '/5' : ''}</span>
+  </div>`;
+}
+
 export class HomeDashboard extends HTMLElement {
   constructor(){super();this.attachShadow({mode:'open'});this._data={};this._errors={};this._last={};this._page=0;this._busy=false;}
   setConfig(config){
@@ -14,7 +31,7 @@ export class HomeDashboard extends HTMLElement {
       if(rows!==undefined&&(!Array.isArray(rows)||rows.length>4||rows.some(row=>!row||typeof row!=='object'||Array.isArray(row))))throw new Error(`heating.${key}: maximal vier Einträge mit name und entity verwenden.`);
     }
     this._generation=(this._generation||0)+1;this._heatingBusy=false;this._heatingHistory=null;this._heatingError=false;this._heatingAttempt=0;
-    this._config={view:'home',heating:{},pm25:null,weather:null,calendars:[],rooms:[],battery_soc:null,vehicle_name:'Auto',vehicle_name_entity:null,...config,entities:{...DEFAULT_ENTITIES,...config.entities},radar:{type:'custom:weather-radar-card',height:'100%',data_source:'DWD',past_minutes:60,forecast_minutes:60,forecast_refresh_minutes:15,zoom_level:8,...config.radar}};
+    this._config={view:'home',heating:{},pm25:null,ventilation_entity:null,weather:null,calendars:[],rooms:[],battery_soc:null,vehicle_name:'Auto',vehicle_name_entity:null,...config,entities:{...DEFAULT_ENTITIES,...config.entities},radar:{type:'custom:weather-radar-card',height:'100%',data_source:'DWD',past_minutes:60,forecast_minutes:60,forecast_refresh_minutes:15,zoom_level:8,...config.radar}};
     this.shadowRoot.querySelector('dialog')?.close();this._selectedPriceTime=null;this._last={};this._radar=null;this._mount();if(this._hass)this._update();
   }
   set hass(hass){this._hass=hass;if(this._radar)this._radar.hass=hass;if(this.isConnected&&this._config)this._update();}
@@ -84,8 +101,12 @@ export class HomeDashboard extends HTMLElement {
     const put=(id,html)=>{root.getElementById(id).innerHTML=html;};
     root.querySelector('.clock').textContent=`${this._time(now)} · ${new Intl.DateTimeFormat('de-DE',{timeZone:zone,weekday:'long',day:'numeric',month:'long'}).format(now)}`;
     const climateRows=c.rooms.map(room=>({room}));
-    if(c.pm25)climateRows.splice(Math.max(0,climateRows.length-1),0,{pm25:true});
+    const extras=[];
+    if(c.pm25)extras.push({pm25:true});
+    if(c.ventilation_entity)extras.push({ventilation:true});
+    climateRows.splice(Math.max(0,climateRows.length-1),0,...extras);
     put('climate',`<div class="rooms" role="group" aria-label="Temperaturen und Luftqualität" style="--room-count:${Math.max(1,climateRows.length)}">${!climateRows.length?'<p>Räume im Dashboard-YAML konfigurieren</p>':''}${climateRows.map(item=>{
+      if(item.ventilation)return ventilationRow(h.states[c.ventilation_entity]);
       if(item.pm25){
         const e=this._errors.extrema?null:this._data.extrema?.[c.pm25],fmt=n=>n.toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1});
         const unit=esc(h.states[c.pm25]?.attributes?.unit_of_measurement||'µg/m³');
@@ -265,6 +286,15 @@ export class HomeDashboard extends HTMLElement {
   }
 }
 const STYLE=`
+.room.ventilation{grid-template-columns:1.05fr 1.8fr .78fr .27fr;font-size:12px;font-weight:600;white-space:nowrap}
+.ventilation strong{color:#f5f5f5}
+.ventilation.exhaust{color:#8aacff}
+.ventilation:not(.cyan,.exhaust,.yellow){color:var(--muted)}
+.vent-mode,.vent-bars{display:flex;align-items:center;gap:4px}
+.vent-mode svg{width:16px;height:16px;flex-shrink:0;margin:0;max-height:none}
+.vent-bars{gap:3px;margin-right:4px}
+.vent-bars i{flex:1;height:9px;border-radius:2px;background:#ffffff25}
+.vent-bars .active{background:currentColor}
 .tile.pv{grid-area:pv;padding:12px;container-type:inline-size}
 .pv h2{font-size:13px;line-height:15px;margin-bottom:7px}
 .energy-values,.energy-cost-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:8px}

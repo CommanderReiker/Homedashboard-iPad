@@ -19,6 +19,14 @@ export function dayWindow(now, zone) {
   const today=dayKey(now,zone), tomorrow=shiftDay(today,1);
   return {today,tomorrow,start:midnight(today,zone),end:midnight(shiftDay(today,2),zone)};
 }
+// Signed steps from the neutral midpoint. HA lights at 0% report off,
+// sometimes with no brightness or a retained value from the last on state.
+export function ventilationStep(light) {
+  if (light?.state === 'off') return -5;
+  const brightness = light?.attributes?.brightness;
+  if (light?.state !== 'on' || !Number.isFinite(brightness) || brightness < 0 || brightness > 255) return null;
+  return Math.round(brightness * 10 / 255) - 5;
+}
 export function numberState(hass, id) {
   const v=hass.states[id]?.state;
   return v == null || String(v).trim()==='' || !Number.isFinite(Number(v)) ? null : Number(v);

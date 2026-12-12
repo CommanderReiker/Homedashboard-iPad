@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {dayWindow,dayKey,midnight,selectPrices,calendarEvents,historyExtrema,escapeHTML,numberState} from '../www/home-dashboard/data.js';
+import {dayWindow,dayKey,midnight,selectPrices,calendarEvents,historyExtrema,escapeHTML,numberState,ventilationStep} from '../www/home-dashboard/data.js';
 const zone='Europe/Berlin';
 test('Zeitumstellung Herbst: zwei lokale Tage umfassen 49 Stunden',()=>{
   const w=dayWindow(new Date('2026-10-25T12:00:00Z'),zone);
@@ -51,4 +51,23 @@ test('Historie: kompakte HA-Antwort, ungültige Werte ausschließen',()=>{
 });
 test('Kalendertitel und Namen können kein HTML einschleusen',()=>{
   assert.equal(escapeHTML('<img src="x" onerror="alert(1)">'), '&lt;img src=&quot;x&quot; onerror=&quot;alert(1)&quot;&gt;');
+});
+
+test('Lüftung erkennt alle elf Stufen trotz Rundung auf HA-Helligkeitswerte',()=>{
+  for(let step=-5;step<=5;step++){
+    const raw=(step+5)*255/10;
+    for(const brightness of [Math.floor(raw),Math.ceil(raw)]){
+      assert.equal(ventilationStep({state:'on',attributes:{brightness}}),step);
+    }
+  }
+  assert.equal(ventilationStep({state:'off'}),-5);
+  assert.equal(ventilationStep({state:'off',attributes:{brightness:204}}),-5);
+});
+test('Unklare Lüftungsdaten ergeben keine Stufe',()=>{
+  for(const light of [undefined,{state:'unknown'},{state:'unavailable',attributes:{brightness:127}},{state:'on'}]){
+    assert.equal(ventilationStep(light),null);
+  }
+  for(const brightness of [null,undefined,'',false,NaN,Infinity,-1,256]){
+    assert.equal(ventilationStep({state:'on',attributes:{brightness}}),null);
+  }
 });

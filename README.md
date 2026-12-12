@@ -1,8 +1,16 @@
-# Home Dashboard iPad · V2.6.0
+# Home Dashboard iPad · V2.7.0
 
 Eine konfigurierbare Home-Assistant-Karte für ein übersichtliches Dashboard im Querformat. **Der öffentliche Code enthält keine Zuordnungen zu einer konkreten HA-Installation.** Entitäten werden im eigenen HA-Dashboard-YAML gespeichert und bleiben bei HACS-Updates erhalten.
 
 ![Dashboard mit ausschließlich synthetischen Beispieldaten](docs/demo.png)
+
+## Neu in V2.7.0
+
+- „Zuhause“ zeigt auf Wunsch die Lüftung direkt über dem Außensensor an. Ein Ventilatorsymbol, fünf Balken und die Stufenzahl ergänzen den Betriebsmodus.
+- Die Karte liest die Helligkeit einer lokal zugeordneten Licht-Entität. Bei 50 % ist die Lüftung aus, darüber läuft die Thermolüftung und darunter die Entlüftung.
+- Die Option [`ventilation_entity`](docs/CONFIGURATION.md#lüftung) aktiviert die Anzeige. Ohne diesen Eintrag bleibt die bisherige Ansicht erhalten.
+
+[Releasehinweise V2.7.0](docs/releases/v2.7.0.md)
 
 ## Neu in V2.6.0
 
