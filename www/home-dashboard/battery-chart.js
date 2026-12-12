@@ -1,4 +1,4 @@
-import {escapeHTML as escape} from './data.js?v=2.7.0';
+import {escapeHTML as escape} from './data.js?v=2.8.0';
 
 /* Adapted from Home_Assistant_Ecoflow, EcoFlow energy chart.
  * Local Home Assistant card. No CDN, libraries, services or control calls.
@@ -358,6 +358,18 @@ export class HomeDashboardBatteryChart extends (globalThis.HTMLElement || class 
       svg {display:block;width:100%;height:auto;touch-action:pan-y} text {font:11px sans-serif;fill:var(--secondary-text-color,#687386)} .label {font-size:13px;font-weight:600;fill:var(--primary-text-color,#243042)} .grid {stroke:var(--divider-color,#9aa6b5);stroke-width:.6;opacity:.35} .separator {stroke:var(--ha-card-background,var(--card-background-color,#fff));stroke-width:1.5} .halo path {fill:none;stroke:var(--ha-card-background,var(--card-background-color,#fff));stroke-width:5.5;stroke-linejoin:round;opacity:.9}
       .legend {display:flex;flex-wrap:wrap;gap:5px 14px;margin:4px 0 12px;font-size:12px} .legend span {white-space:nowrap} .dot {display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px} .tip {min-height:42px;padding:8px 10px;margin:4px 0 10px;background:var(--secondary-background-color,#f2f5f9);border-radius:6px;font-size:12px;line-height:1.5} .warning {margin:6px 0;color:var(--warning-color,#a46400);font-size:12px}
       #hit {cursor:crosshair;user-select:none;-webkit-touch-callout:none}
+      @media (max-width:500px) and (orientation:portrait){
+        :host {-webkit-text-size-adjust:100%}
+        ha-card {padding:14px 12px;overflow-wrap:anywhere}
+        .card-heading {grid-template-columns:minmax(0,1fr);gap:0;margin-bottom:8px}
+        h2 {font-size:18px}
+        .controls {font-size:13px;gap:6px}
+        button {flex:1;min-height:44px;min-width:44px;padding:6px}
+        button[data-refresh] {flex-basis:100%}
+        .legend {display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px 10px}
+        .legend span {white-space:normal;line-height:1.4}
+        text {font-size:12px}
+      }
     </style><ha-card>
       <header class="card-heading">
         <h2>Preis, SOC und Speicherphasen</h2>

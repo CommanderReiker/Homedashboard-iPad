@@ -1,8 +1,16 @@
-# Home Dashboard iPad · V2.7.0
+# Home Dashboard iPad · V2.8.0
 
-Eine konfigurierbare Home-Assistant-Karte für ein übersichtliches Dashboard im Querformat. **Der öffentliche Code enthält keine Zuordnungen zu einer konkreten HA-Installation.** Entitäten werden im eigenen HA-Dashboard-YAML gespeichert und bleiben bei HACS-Updates erhalten.
+Eine konfigurierbare Home-Assistant-Karte für das iPad und für Smartphones im Hochformat. **Der öffentliche Code enthält keine Zuordnungen zu einer konkreten HA-Installation.** Entitäten werden im eigenen HA-Dashboard-YAML gespeichert und bleiben bei HACS-Updates erhalten.
 
 ![Dashboard mit ausschließlich synthetischen Beispieldaten](docs/demo.png)
+
+## Neu in V2.8.0
+
+Auf dem iPhone im Hochformat stehen die Kacheln untereinander. Alle sind direkt sichtbar und lassen sich durch Scrollen erreichen. Die Reihenfolge in „Zuhause“ ist Raumklima mit Lüftung, Energie, Strompreis, Auto, Wetter, Regenradar und Kalender. Die Heizung zeigt vier Diagramme untereinander. Die Batterieansicht erhält größere Schaltflächen und eine mehrzeilige Legende.
+
+Die mobile Ansicht aktiviert sich automatisch bei höchstens 500 CSS-Pixeln Breite im Hochformat. Das iPad im Vollbild und die bisherige Querformatansicht bleiben unverändert. Die vorhandene Dashboard-YAML gilt für alle Geräte.
+
+[Mobile Vorschau mit Testdaten](docs/phone-demo.png) · [Releasehinweise V2.8.0](docs/releases/v2.8.0.md)
 
 ## Neu in V2.7.0
 
@@ -182,6 +190,7 @@ Optionaler Offline-Browsercheck mit Python Playwright und Chromium unter `/usr/b
 ```sh
 HACS_BUNDLE=1 python tests/browser_smoke.py
 HACS_BUNDLE=1 python tests/heating_browser.py
+python tests/phone_browser.py
 ```
 
-Ohne `HACS_BUNDLE=1` wird die Quellversion geprüft und `docs/demo.png` mit synthetischen Daten erzeugt. Geprüft werden Layout, Datenverarbeitung, Konfiguration, deaktivierte Bedienung und der optionale Skriptaufruf mit nachgebildeten HA-Antworten. Das ersetzt keinen Live-Test von HA, DWD oder iPadOS.
+Die ersten beiden Prüfungen verwenden ohne `HACS_BUNDLE=1` die Quellversion und erzeugen die Beispielbilder für Zuhause und Heizung. Der Smartphone-Test prüft die HACS-Datei bei 320, 375, 390, 430 und 500 CSS-Pixeln Breite. Mit `PHONE_SCREENSHOTS` lässt sich ein Zielordner für die Aufnahmen bei 390 Pixeln angeben. Alle Prüfungen verwenden synthetische Daten in Chromium. Sie ersetzen keinen Test mit einer echten Home-Assistant-Installation oder auf iOS und iPadOS.

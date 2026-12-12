@@ -1,7 +1,7 @@
-import {escapeHTML as esc, dayKey, dayWindow, midnight, numberState, ventilationStep, selectPrices, calendarEvents, historyExtrema, temperatureValue, heatingActivity, heatingSeries, heatingIntervals} from './data.js?v=2.7.0';
-import './battery-chart.js?v=2.7.0';
+import {escapeHTML as esc, dayKey, dayWindow, midnight, numberState, ventilationStep, selectPrices, calendarEvents, historyExtrema, temperatureValue, heatingActivity, heatingSeries, heatingIntervals} from './data.js?v=2.8.0';
+import './battery-chart.js?v=2.8.0';
 
-const VERSION='2.7.0';
+const VERSION='2.8.0';
 const DEFAULT_ENTITIES={"current_price": null, "pv_power": null, "pv_energy_today": null, "electricity_consumption_today": null, "electricity_cost_today": null, "electricity_cost_month": null, "vehicle_range": null, "vehicle_soc": null, "vehicle_plug": null, "vehicle_charging": null, "vehicle_target_soc": null, "vehicle_charged_today": null, "vehicle_charging_cost_month": null};
 const WEATHER={sunny:['☀','Sonnig'],clear:['☀','Klar'],'clear-night':['☾','Klare Nacht'],cloudy:['☁','Bewölkt'],partlycloudy:['⛅','Teils bewölkt'],rainy:['🌧','Regen'],pouring:['🌧','Starkregen'],snowy:['❄','Schnee'],'snowy-rainy':['🌨','Schneeregen'],fog:['≋','Nebel'],windy:['≋','Windig'],'windy-variant':['≋','Windig'],lightning:['ϟ','Gewitter'],'lightning-rainy':['⛈','Gewitter'],hail:['🌨','Hagel'],exceptional:['⚠','Unwetter']};
 function ventilationRow(light) {
@@ -43,10 +43,10 @@ export class HomeDashboard extends HTMLElement {
   _value(id,digits=0,unit=''){const n=numberState(this._hass,id);return n===null?'—':`${n.toLocaleString('de-DE',{minimumFractionDigits:digits,maximumFractionDigits:digits})}${unit}`;}
   _mount(){
     if(this._config.view==='heating'){
-      this.shadowRoot.innerHTML=`<style>${STYLE}</style><main class="heating-page"><header><span class="clock"></span><span>Heizung · V${VERSION}</span></header><div class="heating-layout"><section class="automation-status" aria-label="Status der Heizungsautomatik"></section><div class="thermostats"></div></div></main>`;
+      this.shadowRoot.innerHTML=`<style>${STYLE}${PHONE_STYLE}</style><main class="heating-page"><header><span class="clock"></span><span>Heizung · V${VERSION}</span></header><div class="heating-layout"><section class="automation-status" aria-label="Status der Heizungsautomatik"></section><div class="thermostats"></div></div></main>`;
       return;
     }
-    this.shadowRoot.innerHTML=`<style>${STYLE}</style><main><header><span class="clock"></span><span>Home · V${VERSION}</span></header><div class="grid"><div class="left-column">${['climate','car'].map(x=>`<section class="tile ${x}" id="${x}"></section>`).join('')}</div>${['price','radar','weather'].map(x=>`<section class="tile ${x}" id="${x}"></section>`).join('')}<div class="middle-bottom">${['pv','calendar'].map(x=>`<section class="tile ${x}" id="${x}"></section>`).join('')}</div></div></main><dialog class="price-dialog" aria-labelledby="price-title"><div class="heading"><h2 id="price-title">Strompreise · ct/kWh</h2><button type="button" class="price-close" aria-label="Strompreisansicht schließen">Schließen</button></div><p>Im Diagramm tippen oder ziehen, um einen Preis auszuwählen.</p><div class="price-detail-chart"></div><output class="price-readout" aria-live="polite"></output><label class="price-slider-label">Zeitpunkt<input class="price-slider" type="range" min="0" step="1" aria-label="Preisintervall auswählen"></label><small class="price-detail-status"></small></dialog>`;
+    this.shadowRoot.innerHTML=`<style>${STYLE}${PHONE_STYLE}</style><main><header><span class="clock"></span><span>Home · V${VERSION}</span></header><div class="grid"><div class="left-column">${['climate','car'].map(x=>`<section class="tile ${x}" id="${x}"></section>`).join('')}</div>${['price','radar','weather'].map(x=>`<section class="tile ${x}" id="${x}"></section>`).join('')}<div class="middle-bottom">${['pv','calendar'].map(x=>`<section class="tile ${x}" id="${x}"></section>`).join('')}</div></div></main><dialog class="price-dialog" aria-labelledby="price-title"><div class="heading"><h2 id="price-title">Strompreise · ct/kWh</h2><button type="button" class="price-close" aria-label="Strompreisansicht schließen">Schließen</button></div><p>Im Diagramm tippen oder ziehen, um einen Preis auszuwählen.</p><div class="price-detail-chart"></div><output class="price-readout" aria-live="polite"></output><label class="price-slider-label">Zeitpunkt<input class="price-slider" type="range" min="0" step="1" aria-label="Preisintervall auswählen"></label><small class="price-detail-status"></small></dialog>`;
     const dialog=this.shadowRoot.querySelector('dialog');
     dialog.onclose=()=>this.shadowRoot.querySelector('.price-open')?.focus();
     this.shadowRoot.querySelector('.price-close').onclick=()=>dialog.close();
@@ -285,6 +285,63 @@ export class HomeDashboard extends HTMLElement {
     }).join('')}${tomorrow?`<text x="${x(midnight(w.tomorrow,this._zone()).getTime())+3}" y="15">Morgen</text><path d="M${x(midnight(w.tomorrow,this._zone()).getTime())} 20 V145" stroke="#ffffff44"/>`:''}</g><g fill="none" stroke-width="2">${steps}</g><path d="M${x(now.getTime())} 20 V145" stroke="#eee" stroke-dasharray="3 4"/>${detail?'<path class="price-cursor" d="" stroke="#ffda18" stroke-width="1.5"/>':''}</svg>`;
   }
 }
+// Only override the existing narrow layout on portrait phones.
+const PHONE_STYLE=`
+@media (max-width:500px) and (orientation:portrait){
+  :host{-webkit-text-size-adjust:100%}
+  main{padding:8px}
+  header{height:auto;min-height:30px;gap:6px;flex-wrap:wrap;font-size:13px;margin:0 4px 8px}
+  header>span:last-child{margin-left:auto;font-size:12px}
+  .grid{
+    grid-template-columns:minmax(0,1fr);
+    grid-template-areas:'climate' 'pv' 'price' 'car' 'weather' 'radar' 'calendar';
+    grid-template-rows:auto auto 264px auto auto clamp(260px,80vw,360px) auto;
+    max-height:none;gap:12px;
+  }
+  .tile{border-radius:18px}
+  .rooms{flex:auto;grid-template-rows:repeat(var(--room-count),minmax(44px,auto));gap:0}
+  .room{grid-template-columns:1.15fr minmax(78px,1fr) minmax(44px,.65fr) minmax(76px,.95fr);font-size:15px}
+  .room+.room{border-top:1px solid #ffffff0e}
+  .room strong{font-size:14px;overflow-wrap:anywhere;line-height:1.25}
+  .room b{font-size:17px}
+  .room small{font-size:10px}
+  .co2{text-align:right;font-size:13px}
+  .room.pm25{grid-template-columns:1.15fr minmax(78px,1fr) minmax(124px,1.6fr)}
+  .pm25-range{text-align:right}
+  .room.ventilation{grid-template-columns:1.15fr minmax(118px,1.55fr) .85fr 24px;font-size:13px}
+  .ventilation>span:last-child{text-align:right}
+  .pv h2,.calendar h2,.car-header h2{font-size:16px;line-height:1.3}
+  .pv small,.car small,.calendar>small,.price-open span{font-size:12px}
+  .energy-values,.energy-cost-values{row-gap:4px}
+  .energy-values strong,.energy-cost-values strong{white-space:normal;overflow-wrap:anywhere}
+  .energy-costs h3{font-size:13px;line-height:1.4}
+  .price h2 small,.price .heading strong small{display:inline;margin-left:6px}
+  .price svg text,.price-dialog svg text{font-size:11px}
+  .price-dialog{padding:12px}
+  .price-detail-chart svg{height:clamp(170px,52vw,250px)}
+  .price-readout{font-size:16px}
+  .hours small{font-size:12px}
+  .days{flex:auto;grid-auto-rows:minmax(34px,auto)}
+  .calendar .event{grid-template-columns:116px minmax(0,1fr);padding:7px 0;font-size:14px;line-height:1.35}
+  .calendar .event small{font-size:12px;line-height:1.35}
+  .calendar .event>*{white-space:normal;overflow-wrap:anywhere}
+
+  .thermostats{grid-template-rows:repeat(4,minmax(270px,auto))}
+  .thermostat>.heading{grid-template-columns:minmax(0,1fr) auto;gap:2px 6px}
+  .thermostat-status{grid-column:1/-1;grid-row:2}
+  .thermostat h2,.automation-name{white-space:normal;overflow-wrap:anywhere}
+  .thermostat small,.automation-item small{font-size:12px}
+  .thermostat .heating-chart{min-height:128px}
+  .heating-chart text{font-size:13px}
+  .heating-legend{gap:4px 10px}
+}
+@media (max-width:360px) and (orientation:portrait){
+  .room strong,.room.ventilation{font-size:12px}
+  .room small{font-size:9px}
+  .pv small,.hours small{font-size:11px}
+  .energy-values strong,.energy-cost-values strong{font-size:16px}
+}
+`;
 const STYLE=`
 .room.ventilation{grid-template-columns:1.05fr 1.8fr .78fr .27fr;font-size:12px;font-weight:600;white-space:nowrap}
 .ventilation strong{color:#f5f5f5}

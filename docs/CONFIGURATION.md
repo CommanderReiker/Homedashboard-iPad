@@ -2,6 +2,12 @@
 
 Eigene Entitäts-IDs gehören in den **Rohkonfigurationseditor des eigenen HA-Dashboards**. Im öffentlichen Repository bleibt nur das neutrale Beispiel. Updates durch HACS ändern diese Einstellungen nicht.
 
+## Ansicht auf dem Smartphone
+
+Ab V2.8.0 zeigt „Zuhause“ im Hochformat bis einschließlich 500 CSS-Pixeln alle Kacheln in einer Spalte. Die Raumzeilen wachsen bei längeren Namen mit. In „Heizung“ stehen oben vier Automatikfelder in zwei Reihen, darunter die vier Temperaturdiagramme. Im Batteriediagramm erhalten die Bedienelemente größere Touchflächen.
+
+Die Ansicht richtet sich nach der verfügbaren Fenstergröße und wechselt beim Drehen automatisch. Auch ein sehr schmales Fenster im geteilten Bildschirm kann die mobile Ansicht aktivieren. Für das iPad im Vollbild bleibt das bisherige Layout erhalten. Die Konfiguration und die Entitätszuordnungen sind auf allen Geräten gleich.
+
 ## Kartenoptionen
 
 | Option | Bedeutung / Standard |
