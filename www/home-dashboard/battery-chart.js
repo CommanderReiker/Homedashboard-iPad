@@ -1,4 +1,4 @@
-import {escapeHTML as escape} from './data.js?v=2.8.0';
+import {escapeHTML as escape} from './data.js?v=2.8.1';
 
 /* Adapted from Home_Assistant_Ecoflow, EcoFlow energy chart.
  * Local Home Assistant card. No CDN, libraries, services or control calls.

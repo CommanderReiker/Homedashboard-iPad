@@ -89,6 +89,32 @@ try:
             for selector in ['#climate .ventilation>*', '#climate .room>div', '#weather .days>div', '#weather .hours>div', '#pv .energy-values>div, #pv .energy-cost-values>div', '#calendar .event>div']:
                 for element in root.locator(selector).all():
                     assert element.evaluate('(e)=>e.scrollHeight<=e.clientHeight+1 && e.scrollWidth<=e.clientWidth+1'), (width, height, selector)
+        # A wider font and two-digit consumption used to push kWh onto a second
+        # line and clip the cost row on landscape iPads.
+        pv = root.locator('#pv')
+        pv.evaluate("""tile => {
+            tile.style.fontFamily = '"DejaVu Sans", sans-serif';
+            tile.style.fontWeight = '600';
+            mockHass.states['sensor.demo_electricity_consumption_today'].state = '17.90';
+            dashboard._render();
+        }""")
+        for width, height in [(960, 700), (1024, 768), (1133, 744)]:
+            page.set_viewport_size({'width':width, 'height':height})
+            assert pv.locator('.consumption strong').evaluate(
+                'e => e.offsetHeight <= parseFloat(getComputedStyle(e).lineHeight) + 1'
+            ), (width, height)
+            assert pv.evaluate("""tile => {
+                const bottom = tile.getBoundingClientRect().bottom;
+                const amounts = tile.querySelectorAll('.energy-cost-values strong');
+                return amounts.length === 3 && [...amounts].every(e =>
+                    e.getBoundingClientRect().bottom <= bottom - 8 && e.scrollWidth <= e.clientWidth + 1);
+            }"""), (width, height)
+        pv.evaluate("""tile => {
+            tile.style.removeProperty('font-family');
+            tile.style.removeProperty('font-weight');
+            mockHass.states['sensor.demo_electricity_consumption_today'].state = '8.42';
+            dashboard._render();
+        }""")
         page.evaluate('window.dashboard._calendarFailures=1;window.dashboard._render()')
         page.set_viewport_size({'width':960,'height':700})
         calendar_box=root.locator('#calendar').bounding_box()

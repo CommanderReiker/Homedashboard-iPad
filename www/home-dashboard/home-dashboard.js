@@ -1,7 +1,7 @@
-import {escapeHTML as esc, dayKey, dayWindow, midnight, numberState, ventilationStep, selectPrices, calendarEvents, historyExtrema, temperatureValue, heatingActivity, heatingSeries, heatingIntervals} from './data.js?v=2.8.0';
-import './battery-chart.js?v=2.8.0';
+import {escapeHTML as esc, dayKey, dayWindow, midnight, numberState, ventilationStep, selectPrices, calendarEvents, historyExtrema, temperatureValue, heatingActivity, heatingSeries, heatingIntervals} from './data.js?v=2.8.1';
+import './battery-chart.js?v=2.8.1';
 
-const VERSION='2.8.0';
+const VERSION='2.8.1';
 const DEFAULT_ENTITIES={"current_price": null, "pv_power": null, "pv_energy_today": null, "electricity_consumption_today": null, "electricity_cost_today": null, "electricity_cost_month": null, "vehicle_range": null, "vehicle_soc": null, "vehicle_plug": null, "vehicle_charging": null, "vehicle_target_soc": null, "vehicle_charged_today": null, "vehicle_charging_cost_month": null};
 const WEATHER={sunny:['☀','Sonnig'],clear:['☀','Klar'],'clear-night':['☾','Klare Nacht'],cloudy:['☁','Bewölkt'],partlycloudy:['⛅','Teils bewölkt'],rainy:['🌧','Regen'],pouring:['🌧','Starkregen'],snowy:['❄','Schnee'],'snowy-rainy':['🌨','Schneeregen'],fog:['≋','Nebel'],windy:['≋','Windig'],'windy-variant':['≋','Windig'],lightning:['ϟ','Gewitter'],'lightning-rainy':['⛈','Gewitter'],hail:['🌨','Hagel'],exceptional:['⚠','Unwetter']};
 function ventilationRow(light) {
@@ -363,6 +363,18 @@ const STYLE=`
 .production-today{grid-column:2 / -1}
 .energy-costs{margin-top:7px;border-top:1px solid #ffffff24;padding-top:6px}
 .energy-costs h3{margin:0 0 3px;font-size:11px;line-height:12px}
+/* Compact three-column tablets, excluding phones in landscape. */
+@media (min-width:761px) and (min-height:501px) and (max-height:850px){
+  .tile.pv{display:flex;flex-direction:column;justify-content:space-evenly;padding-block:8px;-webkit-text-size-adjust:100%;letter-spacing:normal}
+  .pv h2{margin-bottom:5px}
+  .energy-costs{margin-top:5px;padding-top:4px}
+  @container (max-width:320px){
+    .energy-values{grid-template-columns:1.2fr 1fr 1fr;column-gap:4px}
+    .energy-values strong{font-size:18px}
+    .energy-values small{font-size:clamp(9px,3.6cqi,10px)}
+    .energy-cost-values{column-gap:4px}
+  }
+}
 @container (max-width:250px){
   .energy-values{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,.85fr)}
   .energy-cost-values{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,.8fr)}

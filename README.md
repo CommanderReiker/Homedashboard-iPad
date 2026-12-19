@@ -1,8 +1,14 @@
-# Home Dashboard iPad · V2.8.0
+# Home Dashboard iPad · V2.8.1
 
 Eine konfigurierbare Home-Assistant-Karte für das iPad und für Smartphones im Hochformat. **Der öffentliche Code enthält keine Zuordnungen zu einer konkreten HA-Installation.** Entitäten werden im eigenen HA-Dashboard-YAML gespeichert und bleiben bei HACS-Updates erhalten.
 
 ![Dashboard mit ausschließlich synthetischen Beispieldaten](docs/demo.png)
+
+## Neu in V2.8.1
+
+Auf dem iPad im Querformat hat der Verbrauch mehr Platz für die Einheit kWh. Kleinere Abstände in „Strom, BKW & Batterie“ halten die Stromkosten für heute, den Monat und das Auto vollständig sichtbar. Die iPhone-Ansicht bleibt unverändert.
+
+[Releasehinweise V2.8.1](docs/releases/v2.8.1.md)
 
 ## Neu in V2.8.0
 
