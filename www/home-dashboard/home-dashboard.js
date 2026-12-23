@@ -1,8 +1,8 @@
-import {escapeHTML as esc, dayKey, dayWindow, midnight, numberState, ventilationStep, selectPrices, calendarEvents, historyExtrema, temperatureValue, heatingActivity, heatingSeries, heatingIntervals} from './data.js?v=2.8.1';
-import './battery-chart.js?v=2.8.1';
+import {escapeHTML as esc, dayKey, dayWindow, midnight, numberState, ventilationStep, selectPrices, calendarEvents, historyExtrema, temperatureValue, heatingActivity, heatingSeries, heatingIntervals} from './data.js?v=2.9.0';
+import './battery-chart.js?v=2.9.0';
 
-const VERSION='2.8.1';
-const DEFAULT_ENTITIES={"current_price": null, "pv_power": null, "pv_energy_today": null, "electricity_consumption_today": null, "electricity_cost_today": null, "electricity_cost_month": null, "vehicle_range": null, "vehicle_soc": null, "vehicle_plug": null, "vehicle_charging": null, "vehicle_target_soc": null, "vehicle_charged_today": null, "vehicle_charging_cost_month": null};
+const VERSION='2.9.0';
+const DEFAULT_ENTITIES={"current_price": null, "pv_power": null, "pv_energy_today": null, "electricity_consumption_today": null, "electricity_cost_today": null, "electricity_cost_month": null, "vehicle_range": null, "vehicle_soc": null, "vehicle_plug": null, "vehicle_charging": null, "vehicle_target_soc": null, "vehicle_charged_today": null, "vehicle_charging_cost_month": null, "vehicle_charged_month": null};
 const WEATHER={sunny:['☀','Sonnig'],clear:['☀','Klar'],'clear-night':['☾','Klare Nacht'],cloudy:['☁','Bewölkt'],partlycloudy:['⛅','Teils bewölkt'],rainy:['🌧','Regen'],pouring:['🌧','Starkregen'],snowy:['❄','Schnee'],'snowy-rainy':['🌨','Schneeregen'],fog:['≋','Nebel'],windy:['≋','Windig'],'windy-variant':['≋','Windig'],lightning:['ϟ','Gewitter'],'lightning-rainy':['⛈','Gewitter'],hail:['🌨','Hagel'],exceptional:['⚠','Unwetter']};
 function ventilationRow(light) {
   const step = ventilationStep(light);
@@ -142,7 +142,11 @@ export class HomeDashboard extends HTMLElement {
         <div class="energy-cost-values">
           <div class="cost"><small>heute</small><strong>${costValue(c.entities.electricity_cost_today)}</strong></div>
           <div class="cost-month"><small>Monat</small><strong>${costValue(c.entities.electricity_cost_month)}</strong></div>
-          <div class="cost-car" title="Ladekosten im laufenden Monat"><small>Auto</small><strong>${costValue(c.entities.vehicle_charging_cost_month)}</strong></div>
+          <div class="cost-car" title="Autoladen im laufenden Monat">
+            <small>Auto</small>
+            <strong>${costValue(c.entities.vehicle_charging_cost_month)}</strong>
+            ${c.entities.vehicle_charged_month ? `<small class="charged-month">${this._value(c.entities.vehicle_charged_month,2,' kWh')}</small>` : ''}
+          </div>
         </div>
       </section>`);
     const events=this._data.events||[],pages=Math.max(1,Math.ceil(events.length/4)),page=this._page%pages;
@@ -361,13 +365,13 @@ const STYLE=`
 .pv small{font-size:10px;line-height:1.2}
 .pv strong small{display:inline;font-weight:400}
 .production-today{grid-column:2 / -1}
-.energy-costs{margin-top:7px;border-top:1px solid #ffffff24;padding-top:6px}
+.energy-costs{margin-top:5px;border-top:1px solid #ffffff24;padding-top:6px}
 .energy-costs h3{margin:0 0 3px;font-size:11px;line-height:12px}
 /* Compact three-column tablets, excluding phones in landscape. */
 @media (min-width:761px) and (min-height:501px) and (max-height:850px){
   .tile.pv{display:flex;flex-direction:column;justify-content:space-evenly;padding-block:8px;-webkit-text-size-adjust:100%;letter-spacing:normal}
-  .pv h2{margin-bottom:5px}
-  .energy-costs{margin-top:5px;padding-top:4px}
+  .pv h2{margin-bottom:3px}
+  .energy-costs{padding-top:4px}
   @container (max-width:320px){
     .energy-values{grid-template-columns:1.2fr 1fr 1fr;column-gap:4px}
     .energy-values strong{font-size:18px}
@@ -377,10 +381,10 @@ const STYLE=`
 }
 @container (max-width:250px){
   .energy-values{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,.85fr)}
-  .energy-cost-values{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,.8fr)}
+  .energy-cost-values{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr) minmax(0,1fr)}
   .energy-values strong{font-size:16px}
   .energy-cost-values strong{font-size:14px}
-  .energy-values small{font-size:9px}
+  .energy-values small,.cost-car .charged-month{font-size:9px}
 }
 
 .heating-layout{height:calc(100vh - var(--header-height,56px) - 90px);min-height:520px;max-height:1000px;display:flex;flex-direction:column;gap:14px}.automation-status{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;flex-shrink:0}.automation-item{display:flex;align-items:center;gap:10px;background:#171a1de8;border:1px solid #ffffff12;border-radius:14px;padding:12px;min-width:0}.automation-item>div{min-width:0}.automation-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600}.status-dot{width:10px;height:10px;border-radius:50%;background:#d8b15d;flex-shrink:0}.status-dot.active{background:#83cb75;box-shadow:0 0 10px #83cb7540}.status-dot.inactive{background:#818991}.thermostats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:14px;flex:1;min-height:0}.thermostat{display:flex;flex-direction:column;border:1px solid #ffffff15}.thermostat>.heading{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;flex-shrink:0;min-height:22px}.thermostat-status{font-size:10px;white-space:nowrap}.thermostat-enabled{color:#83cb75}.thermostat-disabled{color:var(--muted)}.thermostat-unknown{color:#d8b15d}.thermostat h2{margin:0;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.heat-action{white-space:normal;text-align:right;justify-self:end;font-size:10px}.heating-active{color:#ff645d}.thermostat .heating-chart{display:block;flex:1;width:100%;height:0;min-height:80px;max-height:none;margin:8px 0}.heating-legend{display:flex;align-items:center;gap:18px;flex-shrink:0;flex-wrap:wrap;font-size:12px}.heating-legend strong{font-size:15px;margin-left:4px;white-space:nowrap}.heating-legend .actual{color:#8aacff}.heating-legend .target{color:#f6c65b}.heating-legend small{font-size:10px;color:#ff645d}.history-note{font-size:10px;min-height:14px;margin-top:5px}.heating-empty{display:grid;place-content:center;flex:1;min-height:80px;color:var(--muted);font-size:13px;text-align:center}.thermostat.empty p{margin:auto;text-align:center}@media(max-width:760px){.heating-layout{height:auto;min-height:0;max-height:none}.automation-status{grid-template-columns:repeat(2,minmax(0,1fr))}.thermostats{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(4,260px)}.automation-item{padding:10px}.heating-legend{gap:12px}}

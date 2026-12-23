@@ -1,8 +1,14 @@
-# Home Dashboard iPad · V2.8.1
+# Home Dashboard iPad · V2.9.0
 
 Eine konfigurierbare Home-Assistant-Karte für das iPad und für Smartphones im Hochformat. **Der öffentliche Code enthält keine Zuordnungen zu einer konkreten HA-Installation.** Entitäten werden im eigenen HA-Dashboard-YAML gespeichert und bleiben bei HACS-Updates erhalten.
 
 ![Dashboard mit ausschließlich synthetischen Beispieldaten](docs/demo.png)
+
+## Neu in V2.9.0
+
+In „Strom, BKW & Batterie“ steht unter den monatlichen Ladekosten des Autos auf Wunsch die geladene Energie in kWh. Die kleine graue Zeile erscheint, sobald `entities.vehicle_charged_month` einem Monatszähler zugeordnet ist.
+
+[Monatszähler einrichten](docs/CONFIGURATION.md#auto-ladekosten-mit-home-assistant-helfern) · [Releasehinweise V2.9.0](docs/releases/v2.9.0.md)
 
 ## Neu in V2.8.1
 
@@ -148,6 +154,7 @@ Weitere Details: [Releasehinweise V2.1.1](docs/releases/v2.1.1.md).
 - Tibber-Preisverlauf für heute und automatisch auch morgen, sobald Preise vorhanden sind. Antippen öffnet die Großansicht mit verschiebbarem Cursor, Zeitintervall und Preis in ct/kWh.
 - Weather Radar Card mit DWD, 60 Minuten Vergangenheit, 60 Minuten Vorhersage und Zoomstufe 8.
 - Stunden- und Tageswetter, Fahrzeugstatus, Strom-Tagesverbrauch, Tages- und Monatskosten, PV-Leistung, Tagesertrag und Speicher-SOC.
+- Unter den monatlichen Ladekosten des Autos kann die [geladene Energie in kWh](docs/CONFIGURATION.md#strom-bkw--batterie) über `entities.vehicle_charged_month` angezeigt werden.
 - Gemeinsame Kalenderliste für heute und morgen, automatischer Seitenwechsel.
 
 Entwickelt für ein 9,7-Zoll-iPad im Querformat, beispielsweise iPad der 6. Generation. Browserdarstellung mit nachgebildeter HA-Kopf-/Seitenleiste bei 1024 × 768, 960 × 700 und 1280 × 800 geprüft. Kein Nachweis eines Tests auf einem physischen iPad oder mit einer bestimmten HA-Installation.

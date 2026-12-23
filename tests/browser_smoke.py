@@ -18,6 +18,8 @@ try:
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.goto(f'http://127.0.0.1:{server.server_port}/tests/demo.html' + ('?bundle' if os.environ.get('HACS_BUNDLE') else ''))
         page.wait_for_function('window.dashboard?._data.prices?.length === 192')
+        # Keep calendar pagination deterministic during viewport checks.
+        page.evaluate('clearInterval(window.dashboard._timer)')
         root = page.locator('home-dashboard')
         page.wait_for_function('window.dashboard._radar?.config?.forecast_minutes === 60')
         radar_config = page.evaluate('window.dashboard._radar.config')
@@ -42,7 +44,7 @@ try:
         assert root.locator('#pv .energy-costs h3').inner_text() == 'Stromkosten'
         assert root.locator('#pv .cost').inner_text() == 'heute\n2,34 €'
         assert root.locator('#pv .cost-month').inner_text() == 'Monat\n184,67 €'
-        assert root.locator('#pv .cost-car').inner_text() == 'Auto\n29,75 €'
+        assert root.locator('#pv .cost-car').inner_text() == 'Auto\n29,75 €\n112,50 kWh'
         assert root.locator('#climate .room').nth(9).get_attribute('class') == 'room pm25'
         assert root.locator('#climate .room').last.locator('strong').inner_text() == 'Außen'
         assert root.locator('.pm25-current').inner_text() == '6,4'
@@ -105,8 +107,8 @@ try:
             ), (width, height)
             assert pv.evaluate("""tile => {
                 const bottom = tile.getBoundingClientRect().bottom;
-                const amounts = tile.querySelectorAll('.energy-cost-values strong');
-                return amounts.length === 3 && [...amounts].every(e =>
+                const amounts = tile.querySelectorAll('.energy-cost-values strong, .charged-month');
+                return amounts.length === 4 && [...amounts].every(e =>
                     e.getBoundingClientRect().bottom <= bottom - 8 && e.scrollWidth <= e.clientWidth + 1);
             }"""), (width, height)
         pv.evaluate("""tile => {
@@ -135,7 +137,7 @@ try:
             for el in root.locator('#calendar>*').all():
                 b=el.bounding_box()
                 assert b['y']+b['height']<=calendar_box['y']+calendar_box['height']
-        for width, height in [(900, 600), (761, 600), (390, 844), (320, 640)]:
+        for width, height in [(900, 600), (761, 600), (700, 620), (390, 844), (320, 640)]:
             page.set_viewport_size({'width':width,'height':height})
             tile = root.locator('#pv').bounding_box()
             costs = root.locator('#pv .energy-costs').bounding_box()
@@ -230,13 +232,14 @@ try:
         # credits, unavailable states and alternate local mappings/currencies.
         for value, expected in [('0','0,00'), ('-1.25','-1,25'), ('unavailable','—'), ('unknown','—')]:
             page.evaluate('''(value)=>{
-                for (const id of ["electricity_cost_today", "electricity_cost_month", "vehicle_charging_cost_month", "electricity_consumption_today"])
+                for (const id of ["electricity_cost_today", "electricity_cost_month", "vehicle_charging_cost_month", "vehicle_charged_month", "electricity_consumption_today"])
                     window.mockHass.states[window.demoConfig.entities[id]].state=value;
                 window.dashboard.hass=window.mockHass;
             }''', value)
             assert expected in root.locator('#pv .cost').inner_text()
             assert expected in root.locator('#pv .cost-month').inner_text()
-            assert expected in root.locator('#pv .cost-car').inner_text()
+            assert expected in root.locator('#pv .cost-car strong').inner_text()
+            assert root.locator('#pv .charged-month').inner_text() == (expected if expected == '—' else expected + ' kWh')
             assert expected in root.locator('#pv .consumption').inner_text()
         page.evaluate('window.dashboard._config.entities.electricity_cost_today="sensor.custom_cost";window.mockHass.states["sensor.custom_cost"]={state:"9.87",attributes:{unit_of_measurement:"CHF"}};window.dashboard.hass=window.mockHass')
         assert '9,87' in root.locator('#pv .cost').inner_text() and 'CHF' in root.locator('#pv .cost').inner_text()
@@ -244,7 +247,7 @@ try:
         assert root.locator('#pv img').count() == 0
         page.evaluate('''() => {
             const values = {electricity_cost_today: "2.34", electricity_cost_month: "184.67",
-                vehicle_charging_cost_month: "29.75", electricity_consumption_today: "8.42"};
+                vehicle_charging_cost_month: "29.75", vehicle_charged_month: "112.5", electricity_consumption_today: "8.42"};
             for (const [key, state] of Object.entries(values))
                 window.mockHass.states[window.demoConfig.entities[key]].state = state;
         }''')

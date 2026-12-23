@@ -125,6 +125,7 @@ entities:
   vehicle_target_soc: sensor.demo_vehicle_target_soc
   vehicle_charged_today: sensor.demo_vehicle_charged_today
   vehicle_charging_cost_month: sensor.demo_vehicle_charging_cost_month
+  vehicle_charged_month: sensor.demo_vehicle_charged_month
 ```
 
 Die Autokachel beschriftet `entities.vehicle_charged_today` ab V2.4.5 mit „Heute geladen: … kWh“. Sensorzuordnung, Wert und Nachkommastelle bleiben unverändert.
@@ -145,11 +146,12 @@ Die Energiekachel zeigt:
 | Stromkosten heute | `entities.electricity_cost_today` | Numerische Kostensumme für heute in der Geldeinheit des Sensors |
 | Stromkosten Monat | `entities.electricity_cost_month` | Numerische Kostensumme für den laufenden Kalendermonat |
 | Stromkosten Auto | `entities.vehicle_charging_cost_month` | Numerische Ladekosten des Autos im laufenden Kalendermonat |
+| Geladene Energie unter den Autokosten | `entities.vehicle_charged_month` | Geladene kWh im laufenden Kalendermonat |
 | BKW-Leistung | `entities.pv_power` | Aktuelle Leistung in W |
 | Ertrag heute | `entities.pv_energy_today` | Tagesertrag in kWh |
 | Speicher-SOC | `battery_soc` | Ladezustand in Prozent; weiterhin auf Kartenebene |
 
-Die optionalen Monatszuordnungen im bestehenden `entities:`-Block der lokalen Karte ergänzen und die Beispiel-IDs durch die eigenen Kostensensoren ersetzen. [Vollständiges Dashboard-Beispiel](../dashboard/dashboard.example.yaml)
+Die optionalen Monatszuordnungen im bestehenden `entities:`-Block der lokalen Karte ergänzen und die Beispiel-IDs durch die eigenen Sensoren ersetzen. Ohne `vehicle_charged_month` bleibt die zusätzliche Zeile unter **Auto** ausgeblendet. [Vollständiges Dashboard-Beispiel](../dashboard/dashboard.example.yaml)
 
 Die Karte übernimmt Verbrauch und Kosten direkt aus den Sensorzuständen und zeigt sie mit zwei Nachkommastellen an. Der jeweilige Home-Assistant-Sensor übernimmt die Tages- oder Monatsabgrenzung und bei variablen Tarifen die Berechnung mit den zeitabhängigen Preisen.
 
@@ -157,7 +159,7 @@ Für die Kosten verwendet die Karte `unit_of_measurement` des Sensors, ersatzwei
 
 #### Auto-Ladekosten mit Home-Assistant-Helfern
 
-Die Spalte **Auto** erwartet einen Geldbetrag für den laufenden Monat. Ein vorhandener monatlicher Ladekostensensor kann direkt unter `entities.vehicle_charging_cost_month` eingetragen werden. Die folgende Helferkette schätzt den Betrag aus der Gesamtwirkleistung und dem aktuellen Arbeitspreis.
+Unter **Auto** steht der Monatsbetrag und darunter klein in Grau die geladene Energie. Wer bereits einen Monatszähler in kWh hat, kann ihn direkt unter `entities.vehicle_charged_month` eintragen. Im folgenden Beispiel nutzen beide Monatszähler dieselbe geschätzte Ladeleistung. Home Assistant summiert die Leistung über die Zeit zu kWh. Für die Kosten multipliziert es die Leistung vor der Summierung mit dem jeweils gültigen Strompreis.
 
 In der eigenen `configuration.yaml` die beiden Platzhalter durch einen Leistungssensor in W oder kW und einen Preissensor in EUR/kWh ersetzen. Im Beispiel beginnt die Erfassung bei mehr als 9 kW und begrenzt die angesetzte Ladeleistung auf 11 kW. Diese Werte an die Messdaten und die Wallbox anpassen. Bereits vorhandene Abschnitte `template:`, `sensor:` und `utility_meter:` um die jeweiligen Einträge ergänzen.
 
@@ -167,21 +169,38 @@ template:
       wirkleistung: sensor.demo_gesamtwirkleistung
       strompreis: sensor.demo_strompreis_euro_pro_kwh
     sensor:
+      - name: Demo Auto Ladeleistung
+        unique_id: demo_auto_ladeleistung
+        default_entity_id: sensor.demo_auto_ladeleistung
+        device_class: power
+        state_class: measurement
+        unit_of_measurement: kW
+        availability: >-
+          {{ is_number(states(wirkleistung))
+             and state_attr(wirkleistung, 'unit_of_measurement') in ['W', 'kW'] }}
+        state: >-
+          {% set divisor = 1000 if state_attr(wirkleistung, 'unit_of_measurement') == 'W' else 1 %}
+          {% set gesamt_kw = (states(wirkleistung) | float(0)) / divisor %}
+          {{ ([gesamt_kw, 11] | min) if gesamt_kw > 9 else 0 }}
       - name: Demo Auto Ladekosten pro Stunde
         unique_id: demo_auto_ladekosten_pro_stunde
         default_entity_id: sensor.demo_auto_ladekosten_pro_stunde
         unit_of_measurement: 'EUR/h'
         availability: >-
-          {{ is_number(states(wirkleistung))
-             and state_attr(wirkleistung, 'unit_of_measurement') in ['W', 'kW']
-             and is_number(states(strompreis)) }}
+          {{ is_number(states('sensor.demo_auto_ladeleistung')) and is_number(states(strompreis)) }}
         state: >-
-          {% set divisor = 1000 if state_attr(wirkleistung, 'unit_of_measurement') == 'W' else 1 %}
-          {% set gesamt_kw = (states(wirkleistung) | float(0)) / divisor %}
-          {% set auto_kw = ([gesamt_kw, 11] | min) if gesamt_kw > 9 else 0 %}
-          {{ auto_kw * (states(strompreis) | float(0)) }}
+          {{ (states('sensor.demo_auto_ladeleistung') | float(0)) * (states(strompreis) | float(0)) }}
 
 sensor:
+  - platform: integration
+    source: sensor.demo_auto_ladeleistung
+    name: Demo Auto Ladeenergie Gesamt
+    unit_time: h
+    method: left
+    round: 6
+    max_sub_interval:
+      minutes: 1
+
   - platform: integration
     source: sensor.demo_auto_ladekosten_pro_stunde
     name: Demo Auto Ladekosten Gesamt
@@ -192,6 +211,11 @@ sensor:
       minutes: 1
 
 utility_meter:
+  demo_vehicle_charged_month:
+    source: sensor.demo_auto_ladeenergie_gesamt
+    cycle: monthly
+    periodically_resetting: false
+
   demo_vehicle_charging_cost_month:
     source: sensor.demo_auto_ladekosten_gesamt
     cycle: monthly
@@ -199,13 +223,14 @@ utility_meter:
     periodically_resetting: false
 ```
 
-Nach der Konfigurationsprüfung und dem Neustart die Entitäts-ID des Monatszählers unter **Entwicklerwerkzeuge → Zustände** prüfen. Im bestehenden `entities:`-Block der Dashboard-Karte eintragen:
+Wer das bisherige Kostenbeispiel nutzt, übernimmt die eigenen Schwellenwerte in den neuen Leistungssensor und aktualisiert das vorhandene Kostentemplate. Die bisherigen Gesamtkosten- und Monatszähler können bestehen bleiben. Nach der Konfigurationsprüfung und dem Neustart die Entitäts-IDs unter **Entwicklerwerkzeuge → Zustände** prüfen und im bestehenden `entities:`-Block der Dashboard-Karte eintragen.
 
 ```yaml
   vehicle_charging_cost_month: sensor.demo_vehicle_charging_cost_month
+  vehicle_charged_month: sensor.demo_vehicle_charged_month
 ```
 
-Der Zähler erfasst die Kosten ab Einrichtung. Bei Verwendung der Gesamtwirkleistung kann auch anderer Haushaltsverbrauch in die Schätzung eingehen. Bis einschließlich 9 kW zählt das Beispiel 0 €.
+Jeder Zähler erfasst Werte ab seiner Einrichtung. Wer den kWh-Zähler im laufenden Monat ergänzt, sieht im ersten Monat nur die seitdem geladene Energie. Bei Verwendung der Gesamtwirkleistung kann auch anderer Haushaltsverbrauch in die Schätzung eingehen. Bis einschließlich 9 kW zählt das Beispiel 0 kWh und 0 €.
 
 ### Strompreise vergrößern und auswählen
 
